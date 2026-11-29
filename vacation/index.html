@@ -27,10 +27,14 @@ header{display:flex;align-items:center;gap:10px;height:44px}
 .prog b{flex:1;height:5px;border-radius:5px;background:var(--line);transition:.4s}
 .prog b.on{background:linear-gradient(90deg,var(--acc),var(--acc2))}
 main{flex:1;position:relative;display:flex;flex-direction:column}
-.screen{position:relative;flex:1;display:flex;flex-direction:column;animation:in .45s cubic-bezier(.2,.8,.2,1)}
-.screen.out{position:absolute;inset:0 0 auto 0;animation:out .3s forwards;pointer-events:none}
+.screen{position:relative;flex:1;display:flex;flex-direction:column;animation:in .34s .15s cubic-bezier(.2,.8,.2,1) both}
+.screen.rev{animation-name:inB}
+.screen.out{position:absolute;inset:0 0 auto 0;animation:out .16s ease-in forwards;animation-delay:0s;pointer-events:none}
+.screen.out.rev{animation-name:outB}
 @keyframes in{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 @keyframes out{to{opacity:0;transform:translateX(40px)}}
+@keyframes inB{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes outB{to{opacity:0;transform:translateX(-40px)}}
 h1{font-size:30px;margin:18px 0 6px;font-weight:800;line-height:1.15}
 h2{font-size:26px;margin:14px 0 4px;font-weight:800}
 .sub{color:var(--mut);margin:0 0 18px;font-size:15px}
@@ -256,17 +260,20 @@ function prog(name){
   $('#prog').innerHTML=steps.map((s,j)=>`<b class="${j<=i?'on':''}"></b>`).join('');
   $('#back').classList.toggle('on',stack.length>0);
 }
-function go(name,push=true){
-  _ctl?.abort();
+let navT=null,lastNav=0;
+function go(name,push=true,back=false){
+  clearTimeout(navT);_ctl?.abort();
+  if(push&&cur===name)return;
   if(push&&cur)stack.push(cur);
-  const old=main.querySelector('.screen');
-  if(old){old.classList.add('out');setTimeout(()=>old.remove(),280)}
+  lastNav=Date.now();
+  // every screen still on the page leaves; nothing piles up
+  main.querySelectorAll('.screen:not(.out)').forEach(o=>{o.classList.add('out');o.classList.toggle('rev',back);setTimeout(()=>o.remove(),200)});
   cur=name;
-  const el=document.createElement('section');el.className='screen';
+  const el=document.createElement('section');el.className='screen'+(back?' rev':'');
+  window.scrollTo(0,0);
   main.appendChild(el);SCR[name](el);prog(name);
-  window.scrollTo({top:0,behavior:'smooth'});
 }
-$('#back').onclick=()=>{if(stack.length)go(stack.pop(),false)};
+$('#back').onclick=()=>{if(!stack.length)return;go(stack.pop(),false,true)};
 
 function optGrid(items,{multi=false,key,cls='grid',onPick}={}){
   const g=document.createElement('div');g.className=cls;
@@ -290,7 +297,7 @@ function cta(el,label,fn,enabled=true){
   const b=document.createElement('button');b.className='btn';b.textContent=label;b.disabled=!enabled;b.onclick=fn;
   w.appendChild(b);el.appendChild(w);return b;
 }
-const auto=next=>()=>setTimeout(()=>go(next),380);
+const auto=next=>()=>{const from=cur;clearTimeout(navT);navT=setTimeout(()=>{if(cur===from)go(next)},380)};
 
 /* ---------- SCREENS ---------- */
 const SCR={
@@ -575,7 +582,7 @@ function renderPlan(body,d,p,ai,run){
    <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(share)}">שתפו בוואטסאפ 💬</a>
    <button class="btn ghost" id="other">↩ לבחור יעד אחר</button>
    <p class="foot">${ai?'✨ התוכנית נבנתה ע״י AI — כדאי לוודא פרטים לפני הזמנה. ':''}הקישורים פותחים חיפוש באתרי ההזמנה.</p>`;
-  $('#other').onclick=()=>{stack=['welcome'];go('results',false)};
+  $('#other').onclick=()=>{stack=['welcome','when','fly','who','len','style','bud'];go('results',false,true)};
   if(ai){const go2=()=>{const v=$('#tw').value.trim();if(v)run(v,p)};$('#twb').onclick=go2;$('#tw').onkeydown=e=>{if(e.key==='Enter')go2()}}
 }
 let _radar=null;
