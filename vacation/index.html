@@ -246,7 +246,7 @@ const HEB_M=['ינואר','פברואר','מרץ','אפריל','מאי','יונ�
 const M_EM=['❄️','🌨️','🌷','🌸','🌼','☀️','🔥','🏖️','🍂','🍁','🌧️','🎄'];
 
 /* ---------- STATE ---------- */
-const S={month:null,year:null,hours:5,who:null,len:null,styles:[],bud:null,pick:null,hotel:null,pace:null,ints:[],car:null};
+const S={mk:[],hours:5,who:null,len:null,styles:[],bud:null,pick:null,hotel:null,pace:null,ints:[],car:null};
 const $=s=>document.querySelector(s);
 const main=$('#main');
 let stack=[],cur=null;
@@ -307,16 +307,21 @@ welcome(el){
   cta(el,'יאללה, מתחילים ✨',()=>go('when'));
 },
 when(el){
-  head(el,'מתי יוצאים?','בחרו חודש');
+  head(el,'מתי יוצאים?','אפשר לבחור כמה חודשים');
   const now=new Date();const items=[];
   for(let i=0;i<12;i++){const d=new Date(now.getFullYear(),now.getMonth()+i,1);const m=d.getMonth()+1;
     items.push({v:m+'-'+d.getFullYear(),em:M_EM[m-1],t:HEB_M[m-1],d:String(d.getFullYear())})}
   items.push({v:'flex',em:'🤷',t:'גמישים',d:'כל עונה',wide:true});
-  S.mk=S.month?(S.month==='flex'?'flex':S.month+'-'+S.year):null;
-  el.appendChild(optGrid(items,{key:'mk',cls:'months',onPick:it=>{
-    if(it.v==='flex'){S.month='flex';S.year=null}else{const[m,y]=it.v.split('-');S.month=+m;S.year=+y}
-    auto('fly')();
-  }}));
+  const g=optGrid(items,{multi:true,key:'mk',cls:'months',onPick:it=>{
+    // "flexible" and specific months exclude each other
+    if(it.v==='flex')S.mk=S.mk.includes('flex')?['flex']:[];else S.mk=S.mk.filter(v=>v!=='flex');
+    g.querySelectorAll('.opt').forEach((o,i)=>o.classList.toggle('sel',S.mk.includes(items[i].v)));
+    const n=MS().length;btn.disabled=!S.mk.length;
+    btn.textContent=S.mk.includes('flex')?'המשך':n>1?`המשך · ${n} חודשים`:'המשך';
+  }});
+  el.appendChild(g);
+  const btn=cta(el,'המשך',()=>go('fly'),S.mk.length>0);
+  if(MS().length>1)btn.textContent=`המשך · ${MS().length} חודשים`;
 },
 fly(el){
   head(el,'כמה זמן מוכנים לטוס?','גררו את המעגל או את הסליידר');
@@ -404,7 +409,7 @@ bud(el){
 results(el){
   el.insertAdjacentHTML('beforeend',`<h2 id="rh">מחפשים לכם יעד…</h2><p class="sub" id="rs">✨ ה-AI עובר על התשובות שלכם</p>`);
   const sc=document.createElement('div');sc.className='scroll';el.appendChild(sc);
-  const key=JSON.stringify([S.month,S.year,S.hours,S.who,S.len,S.styles,S.bud]);
+  const key=JSON.stringify([S.mk,S.hours,S.who,S.len,S.styles,S.bud]);
   const render=(list,ai)=>{
     if(!el.isConnected)return;
     $('#rh').textContent='מצאנו לכם 🎯';
@@ -451,7 +456,7 @@ final(el){
   boom();
   const d=pick();
   const WHO={c:'זוגית',f:'עם החברים',m:'משפחתית',s:'סולו'};
-  const when=S.month==='flex'?'מתי שנוח לכם':`ב${HEB_M[S.month-1]} ${S.year}`;
+  const bm=bestMonth(d),when=bm?`ב${HEB_M[bm.m-1]} ${bm.y}`:'מתי שנוח לכם';
   el.innerHTML=`<div class="scroll final">
    <div class="dest"><div class="dtop" style="background:linear-gradient(135deg,${d.g[0]},${d.g[1]})"><span class="big">${esc(d.e)}</span>
      <div><h3>${esc(d.n)} 💥</h3><p>חופשה ${WHO[S.who]} · ${S.len} ימים · ${when}</p></div></div></div>
@@ -472,11 +477,11 @@ let _ctl=null;
 function ctl(){_ctl?.abort();_ctl=new AbortController();return _ctl}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PAL=[['#ff6a88','#ff99ac'],['#4776e6','#8e54e9'],['#11998e','#38ef7d'],['#f7971e','#ffd200'],['#ee0979','#ff6a00'],['#00b4db','#0083b0'],['#614385','#516395']];
-function profile(){
+function profile(d){
   const WHO={c:'a couple',f:'a group of friends',m:'a family with kids',s:'a solo traveler'};
   const BUD={1:'budget',2:'mid-range',3:'luxury'};
   return `Travelers from Israel (flying from Tel Aviv, TLV). Today is ${new Date().toISOString().slice(0,10)}.
-- When: ${S.month==='flex'?'flexible':HEB_M[S.month-1]+' '+S.year}
+- When: ${d&&bestMonth(d)?HEB_M[bestMonth(d).m-1]+' '+bestMonth(d).y:isFlex()?'flexible':MS().length>1?'any of these months: '+MS().map(x=>HEB_M[x.m-1]+' '+x.y).join(', ')+' (choose the best one for each destination)':HEB_M[MS()[0].m-1]+' '+MS()[0].y}
 - Max flight time: ${S.hours>=14?'any':S.hours+' hours'}
 - Who: ${WHO[S.who]}
 - Length: ${S.len} days
@@ -490,21 +495,21 @@ async function aiRecommend(signal){
   const r=await sample.json(`You are a sharp travel planner for Israelis. Pick the 3 best vacation destinations for:
 ${profile()}
 
-Rules: respect the flight-time limit (prefer direct flights from TLV), the season (weather in that month), the style and the budget. Mix it up: not three cities in the same country. Be specific (a city/region, not a country).
+Rules: respect the flight-time limit (prefer direct flights from TLV), the season (weather in that month; with several months, pick each destination's best one), the style and the budget. Mix it up: not three cities in the same country. Be specific (a city/region, not a country).
 All text in Hebrew, short and punchy. Reply with only JSON:
-{"destinations":[{"name":"עיר","country":"מדינה","emoji":"one emoji","query":"English city name for booking sites","tagline":"max 6 words","why":"max 14 words: why it fits them","flightHours":3.5,"budget":1,"styles":["city"],"match":94,"days":["max 7 words each, exactly ${n} items, day 1 = arrival"],"areas":[{"name":"neighborhood","vibe":"max 5 words"}]}]}
-styles values from: city, beach, ski, nature, adventure, culture, romantic. budget 1-3. match 70-99, best first.`,{signal});
+{"destinations":[{"name":"עיר","country":"מדינה","emoji":"one emoji","query":"English city name for booking sites","tagline":"max 6 words","why":"max 14 words: why it fits them","flightHours":3.5,"budget":1,"styles":["city"],"month":3,"match":94,"days":["max 7 words each, exactly ${n} items, day 1 = arrival"],"areas":[{"name":"neighborhood","vibe":"max 5 words"}]}]}
+styles values from: city, beach, ski, nature, adventure, culture, romantic. budget 1-3. month = 1-12, the best travel month for that place${isFlex()?'':' from their chosen months'}. match 70-99, best first.`,{signal});
   const list=(r&&r.destinations||[]).filter(x=>x&&x.name&&Array.isArray(x.days)).slice(0,3);
   if(!list.length)throw{code:'empty'};
   return list.map((x,i)=>({id:'ai'+i+'_'+Date.now(),ai:true,n:String(x.name),c:String(x.country||''),e:String(x.emoji||'✈️').slice(0,4),
     q:String(x.query||x.name),tag:String(x.tagline||''),why:String(x.why||''),h:+x.flightHours||'?',bud:Math.max(1,Math.min(3,+x.budget||2)),
-    st:(x.styles||[]).filter(s=>STY[s]),match:Math.max(50,Math.min(99,Math.round(+x.match||85))),days:x.days.map(String),
+    st:(x.styles||[]).filter(s=>STY[s]),match:Math.max(50,Math.min(99,Math.round(+x.match||85))),am:+x.month||0,days:x.days.map(String),
     areas:(x.areas||[]).map(a=>({n:String(a.name),v:String(a.vibe||''),fit:['boutique','resort','apartment','luxury','budget']})),g:PAL[(i*3+S.len)%PAL.length]}));
 }
 async function aiPlan(d,extra,prev,signal){
   const sample=await SAMPLE;if(!sample)throw{code:'unavailable'};
   const base=`You are a top travel planner for Israelis. Build the final plan for a ${S.len}-day trip to ${d.n} (${d.c}).
-${profile()}
+${profile(d)}
 
 All text in Hebrew, short (this shows on a phone). Hotels must be real, well-known places that exist in ${d.q}; match lodging style and budget.
 Reply with only JSON:
@@ -530,7 +535,7 @@ function destCard(d,score,ai){
     <span class="match">${score}% התאמה</span><span class="big">${esc(d.e)}</span>
     <div><h3>${esc(d.n)}</h3><p>${esc(d.c)} · ${esc(d.tag)}</p></div></div>
     ${d.why?`<p class="why">💡 ${esc(d.why)}</p>`:''}
-    <div class="chips" style="padding-top:${d.why?0:12}px"><span class="chip">✈️ ${esc(d.h)} ש׳</span><span class="chip">${'₪'.repeat(d.bud)}</span>${d.st.slice(0,3).map(s=>`<span class="chip">${STY[s][0]} ${STY[s][1]}</span>`).join('')}</div>
+    <div class="chips" style="padding-top:${d.why?0:12}px"><span class="chip">✈️ ${esc(d.h)} ש׳</span>${MS().length>1&&bestMonth(d)?`<span class="chip">📅 ${HEB_M[bestMonth(d).m-1]}</span>`:''}<span class="chip">${'₪'.repeat(d.bud)}</span>${d.st.slice(0,3).map(s=>`<span class="chip">${STY[s][0]} ${STY[s][1]}</span>`).join('')}</div>
     <div class="more">${show.map((x,i)=>`<div class="day"><b>יום ${i+1}</b><span>${esc(x)}</span></div>`).join('')}${S.len>show.length?`<div class="day"><b>…</b><span>ועוד ${S.len-show.length} ימים</span></div>`:''}</div>
     <div class="dact"><button class="btn ghost" data-a="more">תוכנית ▾</button><button class="btn" data-a="pick">זה היעד! 😍</button></div>`;
   c.querySelector('[data-a=more]').onclick=e=>{c.classList.toggle('open');e.target.textContent=c.classList.contains('open')?'סגור ▴':'תוכנית ▾'};
@@ -541,7 +546,7 @@ function localPlan(d){
   const area=d.areas.find(a=>a.fit.includes(S.hotel))||d.areas[0]||{n:d.n,v:''};
   const days=d.ai?Array.from({length:S.len},(_,i)=>d.days[i]||(i===S.len-1?'בוקר רגוע וטיסה הביתה':'יום חופשי')):plan(d,S.len,S.pace);
   const tips=[];
-  if(!d.ai&&!(S.month==='flex'||d.mo.includes(S.month)))tips.push('⚠️ זו לא העונה הכי טובה ליעד — שווה לבדוק מזג אוויר');
+  if(!d.ai&&!isFlex()&&!MS().some(x=>d.mo.includes(x.m)))tips.push('⚠️ זו לא העונה הכי טובה ליעד — שווה לבדוק מזג אוויר');
   if(S.car)tips.push('🚗 להזמין רכב מראש באיסוף משדה התעופה');
   if(S.ints.includes('food'))tips.push('🍽️ להזמין מראש מסעדה אחת שווה לערב השני');
   if(S.ints.includes('museum'))tips.push('🎟️ כרטיסים לאטרקציות הגדולות לקנות אונליין');
@@ -549,10 +554,10 @@ function localPlan(d){
   tips.push('📱 להוריד מפות אופליין ולקנות eSIM לפני הטיסה');
   return{summary:d.tag,area:{name:area.n,why:area.v},hotels:[],days:days.map(t=>({t,d:''})),budget:'',tips};
 }
-function dayDates(){const[ci]=dates();if(!ci)return null;return ci}
+
 function renderPlan(body,d,p,ai,run){
   const adults=S.who==='s'?1:S.who==='f'?4:2,kids=S.who==='m'?2:0;
-  const [ci,co]=dates();
+  const [ci,co]=dates(d);
   const IL={food:'food tour',night:'nightlife',museum:'museum tickets',shop:'shopping tour',outdoor:'hiking day trip',spa:'spa'};
   const bk=q=>`https://www.booking.com/searchresults.he.html?ss=${encodeURIComponent(q)}&group_adults=${adults}&group_children=${kids}${kids?'&age=6&age=9':''}${ci?`&checkin=${ci}&checkout=${co}`:''}`;
   const L={
@@ -613,7 +618,7 @@ function rank(){
     // flight: hard-ish filter
     if(d.h>S.hours+0.5)return null;
     // month
-    max+=25;if(S.month==='flex'||d.mo.includes(S.month))s+=25;
+    max+=25;if(isFlex()||MS().some(x=>d.mo.includes(x.m)))s+=25;
     // style
     max+=35;const hit=S.styles.filter(x=>d.st.includes(x)).length;if(!hit)return null;s+=35*hit/S.styles.length;
     // who
@@ -642,10 +647,15 @@ function plan(d,len,pace){
   }
   return out;
 }
-function dates(){
-  if(S.month==='flex'||!S.year)return[null,null];
+const MS=()=>S.mk.filter(v=>v!=='flex').map(v=>{const[m,y]=v.split('-');return{m:+m,y:+y}}).sort((a,b)=>a.y*12+a.m-b.y*12-b.m);
+const isFlex=()=>!MS().length;
+// the chosen month that suits this destination best
+function bestMonth(d){const ms=MS();if(!ms.length)return null;
+  return ms.find(x=>x.m===d.am)||(d.mo&&ms.find(x=>d.mo.includes(x.m)))||ms[0]}
+function dates(d){
+  const bm=d&&bestMonth(d);if(!bm)return[null,null];
   const now=new Date();let day=10;
-  const st=new Date(S.year,S.month-1,day);
+  const st=new Date(bm.y,bm.m-1,day);
   if(st<now)st.setTime(now.getTime()+14*864e5);
   if(S.len<=5){while(st.getDay()!==4)st.setDate(st.getDate()+1)}
   const en=new Date(st.getTime()+(S.len-1)*864e5);
@@ -654,7 +664,7 @@ function dates(){
 }
 const pick=()=>[...(S.aiDests||[]),...D].find(d=>d.id===S.pick);
 function boom(){const e=['🎉','✈️','🌴','✨','🎊','🧳'];for(let i=0;i<30;i++){const c=document.createElement('div');c.className='confetti';c.textContent=e[i%e.length];c.style.left=Math.random()*100+'vw';c.style.animationDelay=Math.random()*.8+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3600)}}
-function restart(){_ctl?.abort();Object.assign(S,{aiKey:null,aiDests:null,month:null,year:null,mk:null,hours:5,who:null,len:null,styles:[],bud:null,pick:null,hotel:null,pace:null,ints:[],car:null});stack=[];go('welcome',false)}
+function restart(){_ctl?.abort();Object.assign(S,{aiKey:null,aiDests:null,mk:[],hours:5,who:null,len:null,styles:[],bud:null,pick:null,hotel:null,pace:null,ints:[],car:null});stack=[];go('welcome',false)}
 go('welcome',false);
 </script>
 </body>
