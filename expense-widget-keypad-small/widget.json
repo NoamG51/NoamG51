@@ -1,0 +1,39 @@
+{
+ "skill": "c088a724.b3ec4be5",
+ "harness": "1.1",
+ "name": "הוצאה מהירה",
+ "prompt": "Widget for my expenses app: quick add of an expense and choose which category. Connect it to the app's data: a daily sync (once a day) from the app to the widget. Don't show how much I spent each month in the widget, only the quick add. Make the design fit iOS. Let me enter the amount manually with a number keypad, not only up and down, also in the small size.",
+ "look": {
+  "level": 3,
+  "style": "iOS icon tiles",
+  "idea": "Type an amount, tap a category",
+  "hero": "The amount that a key adds",
+  "archetype": "tiles",
+  "palette": "iOS system card, gray platters, colored category icons, system blue",
+  "type": "default, amount 34"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "feed": true,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  },
+  {
+   "kind": "routine",
+   "origin": "asked",
+   "words": "once a day",
+   "cron": "CRON_TZ=Asia/Jerusalem 47 21 * * *",
+   "when": "every evening at about 22:00 (Israel time)",
+   "reads": [],
+   "most": {
+    "items": 80,
+    "cats": 20
+   }
+  }
+ ]
+}
