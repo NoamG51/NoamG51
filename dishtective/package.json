@@ -1,0 +1,20 @@
+{
+  "name": "dishtective",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open",
+    "build": "tsc --noEmit && vite build",
+    "single": "tsc --noEmit && vite build --mode single",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@fontsource-variable/gabarito": "^5.3.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  }
+}

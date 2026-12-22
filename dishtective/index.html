@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dishtective</title>
+<meta name="claude:search" content="Dishtective, a dish-guessing game in the style of Wordle. Read clues about a dish's flavor, texture and serving, guess its six main ingredients from a pantry of illustrated foods, then name the dish within ten tries. White enamel tray on cobalt blue with 3D food pictures and short looping cooking animations.">
+<meta name="description" content="Guess the dish from its flavor, texture and ingredients. One dish, 10 tries.">
+<meta name="theme-color" content="#1b3da6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M20 20l9 9' stroke='%23e5341b' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='13' cy='13' r='10.500' fill='%23fbfaf6' stroke='%231b3da6' stroke-width='3'/%3E%3C/svg%3E">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="#dish-1">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M25 25l11 11"/><circle cx="16" cy="16" r="13"/><circle class="well" cx="16" cy="16" r="7.500"/></svg>
+    Dishtective
+  </a>
+  <nav id="dishes" aria-label="Choose a dish"></nav>
+  <button id="how" type="button">How to play</button>
+</header>
+
+<main>
+  <section id="tray" aria-label="Clues and ingredients found">
+    <h1>What’s the dish?</h1>
+    <div id="tries">
+      <ol id="pips" aria-label="Your guesses"></ol>
+      <p id="left"></p>
+    </div>
+    <dl>
+      <div><dt>Flavor</dt><dd id="flavor"></dd></div>
+      <div><dt>Texture</dt><dd id="texture"></dd></div>
+      <div><dt>Served</dt><dd id="served"></dd></div>
+      <div id="region-row"><dt>Region</dt><dd id="region"></dd></div>
+    </dl>
+    <ol id="slots" aria-label="The 6 main ingredients"></ol>
+  </section>
+
+  <section id="pantry" aria-label="Pantry">
+    <form id="bar" autocomplete="off">
+      <label class="sr" for="find">Find an ingredient</label>
+      <input id="find" type="search" placeholder="Find an ingredient" enterkeyhint="go" spellcheck="false">
+      <button id="guess" type="submit" disabled>Pick an ingredient</button>
+      <button id="name" type="button">Name the dish</button>
+      <p id="say" role="status"></p>
+    </form>
+    <ul id="shelf"></ul>
+    <p id="none" hidden>Nothing in the pantry by that name.</p>
+  </section>
+
+  <section id="reveal" aria-label="The answer" tabindex="-1" hidden></section>
+</main>
+
+<dialog id="dishbox" aria-labelledby="dishbox-title">
+  <form method="dialog" id="dishform" autocomplete="off">
+    <h2 id="dishbox-title">Name the dish</h2>
+    <p id="dishcost"></p>
+    <label class="sr" for="dishfind">Dish name</label>
+    <input id="dishfind" type="text" placeholder="Start typing a dish" spellcheck="false">
+    <ul id="dishlist" role="listbox" aria-label="Dishes"></ul>
+    <div class="row"><button type="button" class="plain" data-close>Keep looking</button><button id="serve" type="submit" disabled>Pick a dish</button></div>
+  </form>
+</dialog>
+
+<dialog id="rules" aria-labelledby="rules-title">
+  <h2 id="rules-title">How to play</h2>
+  <p>Work out the dish from its clues. Find its 6 main ingredients to narrow it down, then name it. You have 10 tries.</p>
+  <p>Say the dish is apple pie:</p>
+  <ul id="keys"></ul>
+  <p>Name the dish whenever you like. If you’re right, you win on the spot. If you’re wrong, it costs 2 tries. The dish’s region opens after 5 tries.</p>
+  <p>Salt, pepper, oil and water never count.</p>
+  <div class="row"><button type="button" data-close>Play</button></div>
+</dialog>
+</body>
+</html>

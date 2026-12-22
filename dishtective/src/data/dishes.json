@@ -1,0 +1,59 @@
+[
+  {
+    "id": 1,
+    "slug": "shakshuka",
+    "name": "Shakshuka",
+    "aliases": ["shakshouka", "eggs in purgatory"],
+    "region": "North Africa and the Middle East",
+    "hints": {
+      "flavor": "Tangy and gently spicy, with a smoky edge",
+      "texture": "Soft and saucy, with runny centers",
+      "served": "Hot, straight from the pan, with bread for dipping"
+    },
+    "ingredients": ["tomato", "egg", "onion", "red-bell-pepper", "garlic", "cumin"],
+    "steps": [
+      {"title": "Chop", "text": "Slice the onion, pepper and garlic."},
+      {"title": "Soften", "text": "Cook them slowly in olive oil until sweet."},
+      {"title": "Simmer", "text": "Add tomato and cumin, and let it bubble and thicken."},
+      {"title": "Crack", "text": "Drop the eggs into the sauce and cook until the whites set."}
+    ]
+  },
+  {
+    "id": 2,
+    "slug": "guacamole",
+    "name": "Guacamole",
+    "aliases": ["guac"],
+    "region": "Mexico and Central America",
+    "hints": {
+      "flavor": "Rich and fresh, with a sharp, sour lift",
+      "texture": "Creamy, with small crunchy bits",
+      "served": "Cool, in a shared bowl, scooped up by hand"
+    },
+    "ingredients": ["avocado", "lime", "onion", "cilantro", "chili-pepper", "tomato"],
+    "steps": [
+      {"title": "Halve", "text": "Open the avocados and lift out the stones."},
+      {"title": "Chop", "text": "Finely chop the onion, tomato, chili and cilantro."},
+      {"title": "Mash", "text": "Crush the avocado with a fork, leaving some chunks."},
+      {"title": "Squeeze", "text": "Fold it all together and squeeze over the lime."}
+    ]
+  },
+  {
+    "id": 3,
+    "slug": "pizza",
+    "name": "Pepperoni pizza",
+    "aliases": ["pepperoni pie"],
+    "region": "North America",
+    "hints": {
+      "flavor": "Savory and a little spicy, with a sweet tang",
+      "texture": "Crisp edge, chewy bite, stretchy top",
+      "served": "Very hot, cut into wedges, eaten by hand"
+    },
+    "ingredients": ["flour", "yeast", "tomato", "mozzarella", "pepperoni", "oregano"],
+    "steps": [
+      {"title": "Rise", "text": "Mix flour, yeast and water, and let the dough double in size."},
+      {"title": "Spread", "text": "Stretch the dough and swirl on tomato sauce with oregano."},
+      {"title": "Top", "text": "Tear over the mozzarella, then lay on the pepperoni."},
+      {"title": "Bake", "text": "Cook it as hot as the oven goes, until the edge blisters."}
+    ]
+  }
+]
