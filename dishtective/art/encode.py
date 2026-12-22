@@ -12,7 +12,7 @@ from PIL import Image
 from scenes import POSTER
 
 FPS = 12
-CUT = {'shakshuka-4', 'pizza-1', 'pizza-2', 'pizza-3'}  # these end somewhere new: hold, then fade back to the start
+CUT = {'shakshuka-4', 'guacamole-1', 'pizza-1', 'pizza-2', 'pizza-3'}  # these end somewhere new: hold, then fade back to the start
 STEAM = {'shakshuka-2': .16, 'shakshuka-3': .26, 'shakshuka-4': .2, 'shakshuka-5': .3}
 
 

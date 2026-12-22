@@ -34,7 +34,7 @@
       {"title": "Halve", "text": "Open the avocados and lift out the stones."},
       {"title": "Chop", "text": "Finely chop the onion, tomato, chili and cilantro."},
       {"title": "Mash", "text": "Crush the avocado with a fork, leaving some chunks."},
-      {"title": "Squeeze", "text": "Fold it all together and squeeze over the lime."}
+      {"title": "Squeeze", "text": "Fold it all together and squeeze in the lime."}
     ]
   },
   {
@@ -52,7 +52,7 @@
     "steps": [
       {"title": "Rise", "text": "Mix flour, yeast and water, and let the dough double in size."},
       {"title": "Spread", "text": "Stretch the dough and swirl on tomato sauce with oregano."},
-      {"title": "Top", "text": "Tear over the mozzarella, then lay on the pepperoni."},
+      {"title": "Top", "text": "Add torn mozzarella, then lay on the pepperoni."},
       {"title": "Bake", "text": "Cook it as hot as the oven goes, until the edge blisters."}
     ]
   }

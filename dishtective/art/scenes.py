@@ -160,15 +160,6 @@ def spatula():
     return Group([b, h])
 
 
-def scatter(objs, n, box_, z, tilt=12):
-    g = Group()
-    for i in range(n):
-        g.append(put(dup(objs[rng.integers(len(objs))]), (rng.uniform(*box_[:2]), rng.uniform(*box_[2:]), z), (rng.uniform(-tilt, tilt), rng.uniform(-tilt, tilt), rng.uniform(0, 360))))
-    for o in objs:
-        bpy.data.objects.remove(o)
-    return g
-
-
 def fall(objs, x, y, z0, z1, spread=.25, n=2):
     """Loop small things falling."""
     P = [(o, x + rng.normal() * spread, y + rng.normal() * spread, rng.uniform(0, 1), rng.uniform(0, 360)) for o in objs]
@@ -279,11 +270,11 @@ def shakshuka_4():
         yolk.location, yolk.scale = (x, y - .24, z + .14), (.95, .95, 1)  # bulges out of the white, towards us
         wh.location, wh.scale = (x, y, z), (1.1 - .1 * k, 1.1 - .1 * k, .6 * k)
         yolk.hide_render = wh.hide_render = hide
-        s = ease(t, .49, .62)
+        # lands part-open, or it would vanish for a frame. Until then it's shrunk away: hiding a group doesn't hide its parts
+        s = .45 + .55 * ease(t, .48, .62) if t >= .485 else 0
         w = 1 + .08 * math.sin((t - .5) * 40) * math.exp(-(max(t - .5, 0)) * 9)
         land.location = (x, y, .43)
         land.scale = (max(s * w, .001), max(s * w, .001), max(.4 + .6 * s, .001))
-        land.hide_render = t < .485
     return both(b, go)
 
 
@@ -315,8 +306,7 @@ def guacamole_1():
     ground(I.spoon(L=2.4)).put(rot=(0, 0, 150)).put((2.9, -1.35, BZ))
     def go(t):
         # slide apart, then fall open like a book (turning first would push one half through the other)
-        m = ease(t, .1, .42) * (1 - ease(t, .9, 1.))
-        r = ease(t, .2, .52) * (1 - ease(t, .84, .95))
+        m, r = ease(t, .1, .42), ease(t, .2, .52)
         A.location, B.location = (-.1 * m, -1.12 * m, BZ + .86), (.1 * m, 1.14 * m, BZ + .86)
         A.rotation_euler = (math.radians(-90 + 102 * r), 0, math.radians(8))
         B.rotation_euler = (math.radians(90 - 86 * r), 0, math.radians(8))
@@ -381,7 +371,7 @@ def guacamole_3():
 
 
 def guacamole_4():
-    """Fold it together and squeeze over the lime."""
+    """Fold it together and squeeze in the lime."""
     set_((.15, .1, .95), 7.4, 42)
     bowl(2.25, 1.25)
     guac(seed=4)
@@ -467,22 +457,18 @@ def pizza_1():
     return go
 
 
-def base(R=2.35, baked=0.):
+def base(R=2.35):
     """Pizza dough with a puffy rim."""
     def z(s, t, P):
-        puff = .3 + .06 * np.cos(5 * t + 1) + .05 * np.cos(9 * t) + .1 * baked * np.cos(7 * t + 2)
+        puff = .3 + .06 * np.cos(5 * t + 1) + .05 * np.cos(9 * t)
         return BZ + .06 + puff * np.exp(-((s - .91) / .062) ** 2) * (s < .995) + .02 * noise(P, 3, 2)
     def col(s, t, P):
-        c = mix(*DOUGH, .4 + .4 * noise(P, 2, 2))
-        if baked:
-            c = mix(c, '#cf8434', baked * (.95 * step(.8, .92, s) + .3 * noise(P, 2, 4)))
-            c = mix(c, '#4a2410', baked * step(.35, .85, noise(P, 3.2, 11, 4)) * step(.84, .92, s) * .9)
-        return c
+        return mix(*DOUGH, .4 + .4 * noise(P, 2, 2))
     o = lambda t: R * (1 + .015 * np.cos(3 * t) + .012 * np.cos(5 * t + 1))
     return Group([disk(o, col, mat(rough=.55, sss=.3, rad=(1, .8, .5), sscale=.15, bump=.2, bscale=5), z=z, nr=150, nt=260)])
 
 
-def red(R=1.95, z=.42, seed=4):
+def red(R=1.95, z=.445, seed=4):
     c = lambda s, t, P: mix(mix('#c4210c', '#e34a20', .5 + .6 * noise(P, 2.6, seed, 4)), '#a81a08', step(.9, 1, s) * .5)
     return disk(lambda t: R * (1 + .025 * np.cos(4 * t) + .02 * np.cos(9 * t + 1)), c, mat(rough=.24, sss=.2, coat=.55),
                 z=lambda s, t, P: z + .035 * noise(P, 3, seed, 4) - .06 * step(.94, 1, s), nr=100, nt=200)
@@ -501,7 +487,7 @@ def pizza_2():
     def go(t):
         g = ease(t, .02, .82)
         k = .3 + .7 * g
-        r.location, r.scale = (0, 0, .42), (k, k, 1)
+        r.location, r.scale = (0, 0, .445), (k, k, 1)
         a = tau * 2.5 * g + .6
         d = max(k * 1.95 - .55, 0)
         up = ease(t, .84, .96)
@@ -524,7 +510,7 @@ PEP = [(-.8, .8), (.45, 1.2), (1.3, .3), (.95, -.9), (-.3, -1.3), (-1.3, -.45), 
 
 
 def pizza_3():
-    """Tear over the mozzarella, then add pepperoni."""
+    """Add torn mozzarella, then pepperoni."""
     set_((.1, .1, .5), 8.4, 48)
     board(3.7, 2.75)
     dust(420, 2.3, BZ)
@@ -565,6 +551,7 @@ def pie(R=2.35, a0=0., a1=tau):
         return BZ + .02 + puff * np.sqrt(1 - u ** 2.2) * (1 + .05 * noise(P, 3, 2)) + .03 * step(.4, .8, noise(P, 4.4, 11, 3)) * (1 - u ** 2)
 
     def rim_c(s, t, P):
+        P = P + rim_z(s, t, P)[..., None] * np.array([0, 0, 1.3])  # marks in 3D, or they'd run down the side as stripes
         top, char = step(.8, .88, s), step(.42, .8, noise(P, 4.4, 11, 3))
         c = mix(mix('#f4d8a0', '#dc9c4a', top), '#b06a28', .75 * step(-.1, .9, noise(P, 2.1, 4)) * top)
         c = mix(c, '#9c581f', .7 * step(.94, 1., s))
@@ -647,7 +634,7 @@ def flames(spots):
             q = p - tau * n * t
             r = w * np.sin(pi * (.28 + .72 * s)) * (1 + .14 * np.sin(8 * s + q))
             sway = w * 1.3 * s ** 1.5 * np.sin(5 * s + q)
-            P = np.stack([x + sway + r * np.cos(th), y + .6 * r * np.sin(th), .05 + h * (1 + .15 * math.sin(q * 1. + 2)) * s], -1)
+            P = np.stack([x + sway + r * np.cos(th), y + .6 * r * np.sin(th), .05 + h * (1 + .15 * math.sin(q + 2)) * s], -1)
             o.data.vertices.foreach_set('co', P.ravel())
             o.data.update()
     return go
@@ -691,7 +678,7 @@ def pizza_4():
 
 
 def pizza_5():
-    set_((.15, -.1, .3), 8.6, 50)
+    set_((.25, -.12, .3), 7.8, 50)
     board(3.7, 2.75)
     a0, a1, off = math.radians(-62), math.radians(-14), .62
     mid = np.array([math.cos((a0 + a1) / 2), math.sin((a0 + a1) / 2), 0]) * off

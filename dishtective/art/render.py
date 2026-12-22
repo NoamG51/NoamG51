@@ -61,9 +61,11 @@ def moving(anim, frames, tmp):
     for f in range(0, frames, 2):
         anim(f / frames)
         kit.shoot(tmp)
-        px = np.asarray(Image.open(tmp).convert('RGB')).astype(int)
-        first = px if first is None else first
-        mask |= np.abs(px - first).max(-1) > 14
+        im = Image.open(tmp).convert('RGB')
+        px, soft = (np.asarray(p).astype(int) for p in (im, im.filter(ImageFilter.GaussianBlur(2))))
+        first = first or (px, soft)
+        # sharp changes, and faint ones that cover some ground: soft shadows
+        mask |= (np.abs(px - first[0]).max(-1) > 14) | (np.abs(soft - first[1]).max(-1) > 5)
     m = Image.fromarray((mask * 255).astype('uint8'))
     return m.filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.MaxFilter(9))
 
@@ -85,14 +87,13 @@ def loop(name):
     anim(0)
     kit.shoot(d / 'tmp.png')
     base = Image.open(d / 'tmp.png').convert('RGB')
-    base.save(d / '000.png')
     r = bpy.context.scene.render
     kit.setup(size, a.samples, False)
     r.use_border = True
     r.border_min_x, r.border_max_x = max(xs.min() - 2, 0) / size[0], min(xs.max() + 3, size[0]) / size[0]
     r.border_min_y, r.border_max_y = 1 - min(ys.max() + 3, size[1]) / size[1], 1 - max(ys.min() - 2, 0) / size[1]
     print(name, 'moving area', round((r.border_max_x - r.border_min_x) * (r.border_max_y - r.border_min_y), 2), flush=True)
-    for f in range(1, frames):
+    for f in range(frames):  # frame 0 too: with less noise than the others, it would flicker once a loop
         anim(f / frames)
         kit.shoot(d / 'tmp.png')
         Image.composite(Image.open(d / 'tmp.png').convert('RGB'), base, soft).save(d / f'{f:03d}.png')

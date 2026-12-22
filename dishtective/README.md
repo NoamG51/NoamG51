@@ -23,6 +23,8 @@ The game opens at http://localhost:5173, and changes show up as you save.
 | `npm run build` | Builds the site into `dist/`, ready for any static host |
 | `npm run single` | Builds one file, `dist-single/index.html`, that opens with a double-click and works offline |
 
+To see the cooking loops without playing a round, press **Name the dish** and type the answer: Shakshuka for dish 1, Guacamole for dish 2, Pepperoni pizza for dish 3.
+
 ## How a round works
 
 - Three clues are open from the start: flavor, texture and how it's served. The region opens after 5 tries.

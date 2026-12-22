@@ -9,13 +9,15 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 pi, tau = math.pi, math.tau
-rng = np.random.default_rng(7)
+rng = _first = np.random.default_rng(7)
 
 
 def reset(seed=7):
     global rng
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rng = np.random.default_rng(seed)
+    # the other files hold the first one: rewind it, or a scene would depend on what was drawn before it
+    _first.bit_generator.state = rng.bit_generator.state
     _mats.clear()
 
 
