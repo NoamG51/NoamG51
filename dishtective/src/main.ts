@@ -1,7 +1,7 @@
 import './style.css'
 import {
-  checkIngredient, dishes, dishNames, ingredient, ingredients, MAX_TRIES, onlyDish, onlyIngredient, play, regionOpen, REGION_AFTER, search, searchDishes, shareText, status, triesUsed, WRONG_DISH_COST,
-  type Guess, type Result,
+  checkIngredient, clues, cluesOpen, dishes, dishNames, ingredient, ingredients, MAX_TRIES, onlyDish, onlyIngredient, play, search, searchDishes, shareText, status, triesUsed, WRONG_DISH_COST,
+  type Clue, type Guess, type Result,
 } from './game'
 
 const files = import.meta.glob<string>('./art/*.{webp,mp4}', { eager: true, query: '?url', import: 'default' })
@@ -76,22 +76,31 @@ function filter() {
   return found
 }
 
-function say(r: Result | null, text = '') {
-  $('say').replaceChildren(...(r ? [mark(r), text] : [text]))
+/** What just happened, and the clues it opened: the tray can be out of view, and this bar never is. */
+function say(r: Result | null, text: string, opened: Clue[] = []) {
+  const lead = opened.length > 1 ? `${opened.length}\u00a0new\u00a0clues:` : opened.length ? (cluesOpen(guesses) === MAX_TRIES ? 'Last\u00a0clue:' : 'New\u00a0clue:') : ''
+  $('say').replaceChildren(
+    h('p', {}, r ? mark(r) : undefined, `${text} ${lead}`.trim()),
+    ...opened.map((c) => h('p', { class: `fresh${hasArt(c) ? ' art' : ''}` }, clueArt(c), h('span', {}, h('b', {}, c.label), ` ${c.text}`))),
+  )
+}
+
+/** Makes a guess, and returns the clues it opened. */
+function guess(kind: Guess['kind'], value: string): Clue[] {
+  const before = cluesOpen(guesses)
+  guesses = play(dish, guesses, kind, value)
+  return status(guesses) === 'playing' ? clues(dish).slice(before, cluesOpen(guesses)) : []
 }
 
 function guessIngredient() {
   if (!picked || resultOf(picked)) return
   const id = picked
-  const next = play(dish, guesses, 'ingredient', id)
-  if (next === guesses) return
-  const regionWas = regionOpen(guesses)
-  guesses = next
+  const opened = guess('ingredient', id)
   const r = checkIngredient(dish, id)
   const { name } = ingredient(id)
+  const are = /[^su]s$/.test(name) // olives are, asparagus is
   const all = r === 'green' && guesses.filter((g) => g.result === 'green').length === dish.ingredients.length
-  const extra = all ? ' That’s all 6, so name the dish.' : !regionWas && regionOpen(guesses) && status(guesses) === 'playing' ? ' The region clue is open.' : ''
-  say(r, { green: `${name} is in the dish.`, yellow: `${name} isn’t in it, but a close relative is.`, grey: `${name} isn’t in it, and nor is anything close.` }[r] + extra)
+  say(r, { green: `${name} ${are ? 'are' : 'is'} in the dish.${all ? ' That’s all 6, so name the dish.' : ''}`, yellow: `${name} ${are ? 'aren’t' : 'isn’t'} in it, but a close relative is.`, grey: `${name} ${are ? 'aren’t' : 'isn’t'} in it, and nor is anything close.` }[r], opened)
   picked = null
   $<HTMLInputElement>('find').value = ''
   filter()
@@ -157,7 +166,7 @@ $('name').addEventListener('click', () => {
   dishFind.value = ''
   pickedDish = null
   const left = MAX_TRIES - triesUsed(guesses)
-  $('dishcost').textContent = left <= WRONG_DISH_COST ? 'If you’re wrong, this round is over.' : `If you’re wrong, it costs ${WRONG_DISH_COST} of your ${left} tries.`
+  $('dishcost').textContent = left <= WRONG_DISH_COST ? 'If you’re wrong, this round is over.' : `If you’re wrong, it costs ${WRONG_DISH_COST} of your ${left} tries, but opens ${WRONG_DISH_COST} clues.`
   drawDishes()
   box.showModal()
   $('dishlist').scrollTop = 0
@@ -184,9 +193,9 @@ $('dishform').addEventListener('submit', (e) => {
   e.preventDefault()
   if (!pickedDish) return
   const name = pickedDish
-  guesses = play(dish, guesses, 'dish', name)
+  const opened = guess('dish', name)
   box.close()
-  if (status(guesses) !== 'won') say('wrong-dish', `It isn’t ${name}. That cost ${WRONG_DISH_COST} tries.`)
+  if (status(guesses) !== 'won') say('wrong-dish', `It isn’t ${name}. That cost ${WRONG_DISH_COST} tries.`, opened)
   after()
 })
 
@@ -209,6 +218,16 @@ for (const d of [box, rules]) d.addEventListener('click', (e) => { if (e.target 
 const slots = Array.from({ length: 6 }, () => h('li'))
 $('slots').append(...slots)
 document.documentElement.style.setProperty('--plate', `url("${art('plate.webp')}")`)
+const clueRows = Array.from({ length: MAX_TRIES }, () => h('div'))
+$('clues').append(...clueRows)
+const IN_WORDS = new Set(['Flavor', 'Texture', 'Served', 'Region'])
+const hasArt = (c: Clue): boolean => !!c.style || c.label === 'Blurred picture'
+/** The picture a clue comes with, if it has one. The dish is a background, so a long press can't show it sharp. */
+function clueArt(c: Clue, sharp = false) {
+  if (!hasArt(c)) return undefined
+  if (c.style) return loop(`style-${c.style}`, '', 480, 300)
+  return h('div', { class: sharp ? 'photo' : 'photo blurred' }, h('div', { style: `background-image:url("${art(`${dish.slug}-5.webp`)}")` }))
+}
 const CLOCHE = '<svg class="cloche" viewBox="0 0 48 32" aria-hidden="true"><path fill="var(--c)" d="M22 5a3 3 0 1 1 4 0c9 1 16 8 17 17H5C6 13 13 6 22 5zM2 24h44v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>'
 
 function draw(fresh?: string) {
@@ -240,12 +259,23 @@ function draw(fresh?: string) {
   const left = MAX_TRIES - used
   $('left').textContent = over ? (state === 'won' ? `Solved in ${used} of ${MAX_TRIES} tries` : 'Out of tries') : `${left} ${left === 1 ? 'try' : 'tries'} left`
 
-  $('flavor').textContent = dish.hints.flavor
-  $('texture').textContent = dish.hints.texture
-  $('served').textContent = dish.hints.served
-  const open = regionOpen(guesses)
-  $('region-row').className = open ? 'open' : 'shut'
-  $('region').textContent = open ? dish.region : `Opens in ${REGION_AFTER - used} more ${REGION_AFTER - used === 1 ? 'try' : 'tries'}`
+  $('tray').className = over ? 'over' : ''
+  const open = cluesOpen(guesses)
+  clues(dish).forEach((c, i) => {
+    const wait = Math.max(0, i + 1 - open)
+    const el = clueRows[i]
+    const now = `${wait} ${over}`
+    if (el.dataset.now === now) return // a loop that is playing keeps playing
+    const isNew = !wait && !over && !!el.dataset.now
+    el.dataset.now = now
+    el.className = `${IN_WORDS.has(c.label) ? 'words' : 'tile'}${hasArt(c) ? ' art' : ''} ${wait === 1 ? 'next' : wait ? 'shut' : isNew ? 'open new' : 'open'}`
+    el.replaceChildren(
+      h('dt', {}, c.label),
+      wait === 1 ? h('dd', {}, 'Opens next')
+        : wait ? h('dd', {}, h('span', { class: 'opens' }, 'Opens in '), `${wait} tries`)
+        : h('dd', {}, clueArt(c, over), hasArt(c) ? h('span', {}, c.style ? c.text : over ? dish.name : 'The dish') : c.text),
+    )
+  })
 
   for (const [id, el] of tiles) {
     const r = resultOf(id)
@@ -285,11 +315,12 @@ function video(name: string): string {
   return videos.get(name)!
 }
 
-function action(n: number, alt: string) {
-  const still = art(`${dish.slug}-${n}.webp`)
-  const src = video(`${dish.slug}-${n}.mp4`)
-  if (calm.matches || !src) return h('img', { src: still, alt, width: 640, height: 480 })
-  const v = h('video', { src, poster: still, 'aria-label': alt, role: 'img', width: 640, height: 480, loop: true, playsinline: true, preload: 'auto' })
+/** A cooking action that repeats, or its still for people who prefer less motion. Without alt text, it's decoration. */
+function loop(name: string, alt: string, width: number, height: number) {
+  const still = art(`${name}.webp`)
+  const src = video(`${name}.mp4`)
+  if (calm.matches || !src) return h('img', { src: still, alt, width, height })
+  const v = h('video', { src, poster: still, ...(alt ? { 'aria-label': alt, role: 'img' } : { 'aria-hidden': 'true' }), width, height, loop: true, playsinline: true, preload: 'auto' })
   v.muted = true
   watch.observe(v)
   return v
@@ -329,7 +360,7 @@ function answer(won: boolean): Node[] {
         h('div', { class: 'row' }, copy, h('a', { id: 'next', href: `#dish-${next.id}` }, `Play dish ${next.id}`),
           h('button', { id: 'again', type: 'button', click: () => { guesses = []; save(); start() } }, 'Play this one again')))),
     h('h2', {}, 'How it’s made'),
-    h('ol', { class: 'steps' }, ...dish.steps.map((s, i) => h('li', {}, action(i + 1, `${s.title}. ${s.text}`), h('h3', {}, s.title), h('p', {}, s.text)))),
+    h('ol', { class: 'steps' }, ...dish.steps.map((s, i) => h('li', {}, loop(`${dish.slug}-${i + 1}`, `${s.title}. ${s.text}`, 640, 480), h('h3', {}, s.title), h('p', {}, s.text)))),
   ]
 }
 
@@ -341,9 +372,10 @@ function start() {
   picked = null
   $<HTMLInputElement>('find').value = ''
   filter()
-  say(null, 'Guess the 6 main ingredients, then name the dish.')
+  say(null, 'Guess an ingredient, or name the dish. Every try opens a new clue.')
   $('dishes').replaceChildren(...dishes.map((d) => h('a', { href: `#dish-${d.id}`, 'aria-current': d === dish ? 'page' : undefined }, `Dish ${d.id}`)))
   for (const li of slots) li.replaceChildren()
+  for (const el of clueRows) delete el.dataset.now
   watch.disconnect()
   draw()
   scrollTo({ top: 0 })

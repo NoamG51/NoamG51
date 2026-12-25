@@ -1,17 +1,20 @@
 import dishData from './data/dishes.json'
 import ingredientData from './data/ingredients.json'
 import otherDishes from './data/dish-names.json'
+import styleNames from './data/styles.json'
 
 export type Dish = (typeof dishData)[number]
 export type Ingredient = (typeof ingredientData)[number]
 export type Result = 'green' | 'yellow' | 'grey' | 'win' | 'wrong-dish'
 export interface Guess { kind: 'ingredient' | 'dish'; value: string; result: Result }
+export interface Clue { label: string; text: string; style?: string }
 
 export const dishes: Dish[] = dishData
+/** The fixed set of cooking styles. Each has one picture, drawn without food, that every dish shares. */
+export const styles: Record<string, string> = styleNames
 /** Alphabetical, so the order of the pantry never hints at a dish. */
 export const ingredients: Ingredient[] = [...ingredientData].sort((a, b) => a.name.localeCompare(b.name, 'en'))
 export const MAX_TRIES = 10
-export const REGION_AFTER = 5
 export const WRONG_DISH_COST = 2
 
 const byId = new Map(ingredients.map((i) => [i.id, i]))
@@ -50,7 +53,25 @@ export function play(dish: Dish, guesses: Guess[], kind: Guess['kind'], value: s
   return [...guesses, { kind, value, result }]
 }
 
-export const regionOpen = (guesses: Guess[]): boolean => triesUsed(guesses) >= REGION_AFTER || status(guesses) !== 'playing'
+/** A dish's clues, in the order they open. */
+export function clues(dish: Dish): Clue[] {
+  const style = (n: number): Clue => ({ label: 'Cooking style', text: styles[dish.styles[n]], style: dish.styles[n] })
+  return [
+    { label: 'Flavor', text: dish.hints.flavor },
+    { label: 'Texture', text: dish.hints.texture },
+    { label: 'Served', text: dish.hints.served },
+    style(0),
+    style(1),
+    { label: 'Region', text: dish.region },
+    style(2),
+    style(3),
+    { label: 'Blurred picture', text: 'The dish, out of focus' },
+    { label: 'First letter', text: fold(dish.name)[0].toUpperCase() },
+  ]
+}
+
+/** One clue is open at the start, every try used opens the next one, and the end of the round opens them all. */
+export const cluesOpen = (guesses: Guess[]): number => (status(guesses) === 'playing' ? 1 + triesUsed(guesses) : MAX_TRIES)
 
 /** Best matches first: names that start with the text, then words that do, then anything containing it. */
 function match<T>(all: T[], names: (x: T) => string[], query: string): T[] {

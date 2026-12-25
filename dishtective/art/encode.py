@@ -1,6 +1,6 @@
 """Turn renders into the files the game loads: python encode.py RENDERS ../src/art
 
-RENDERS holds ing/ (ingredients), stills/ (finished dishes) and loops/<action>/ (frames).
+RENDERS holds ing/ (ingredients), stills/ (finished dishes) and loops/<action>/ (frames, cooking styles too).
 """
 import pathlib
 import subprocess
@@ -9,11 +9,14 @@ import sys
 import imageio_ffmpeg
 import numpy as np
 from PIL import Image
-from scenes import POSTER
+import scenes
+import styles
 
 FPS = 12
+POSTER = scenes.POSTER | styles.POSTER
 CUT = {'shakshuka-4', 'guacamole-1', 'pizza-1', 'pizza-2', 'pizza-3'}  # these end somewhere new: hold, then fade back to the start
 STEAM = {'shakshuka-2': .16, 'shakshuka-3': .26, 'shakshuka-4': .2, 'shakshuka-5': .3}
+CLOUD = {'style-simmer': (.75, .3, .66, .52), 'style-steam': (1.35, .24, .46, .49)}  # how much, then where it leaves the pot: left, right, height
 
 
 def smooth(t):
@@ -54,12 +57,30 @@ def steam(shape, t, amount, seed=3):
     return np.clip(out * env * amount, 0, .6)[..., None]
 
 
+def noise(x, y, rows, seed):
+    """Smooth random values from 0 to 1. They repeat after that many rows, so a cloud can loop."""
+    g = np.random.default_rng(seed).uniform(size=(rows, 64))
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    u, v = smooth(x - i), smooth(y - j)
+    at = lambda a, b: g[(j + b) % rows, (i + a) % 64]
+    return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v
+
+
+def cloud(shape, t, amount, left, right, base):
+    """Steam that billows out of a pot, thick enough to read in a small tile."""
+    h, w = shape
+    y, x = np.mgrid[0:h, 0:w] / w
+    up = 1 - y / (base * h / w)  # 0 where it leaves the pot, 1 at the top edge
+    side = 1 - abs(x - (left + right) / 2 + .04 * up * np.sin(5 * up - 2 * np.pi * t)) / ((right - left) / 2 * (1 + np.clip(up, 0, 1)))
+    puff = sum(k * noise(x * f, y * f + rows * t, rows, f) for f, rows, k in ((8, 3, .55), (17, 7, .3), (34, 15, .15)))
+    a = smooth(side * 1.7) * smooth((puff - .28) / .4) * smooth(up / (right - left) / 1.5) * np.clip(1.15 - up, 0, 1) ** .7
+    return np.clip(a * amount, 0, .92)[..., None]
+
+
 def steamed(im, name, t):
     p = np.asarray(im.convert('RGB')).astype(float)
-    if name in STEAM:
-        a = steam(p.shape[:2], t, STEAM[name])
-        p = p + (252 - p) * a
-    return p
+    a = steam(p.shape[:2], t, STEAM[name]) if name in STEAM else cloud(p.shape[:2], t, *CLOUD[name]) if name in CLOUD else 0
+    return p + (252 - p) * a
 
 
 def loop(d, out):
@@ -68,6 +89,8 @@ def loop(d, out):
     best = round(POSTER.get(name.replace('-', '_'), .35) * len(fr))
     if name in CUT:
         fr += [fr[-1]] * 9 + [Image.blend(fr[-1], fr[0], (i + 1) / 6) for i in range(5)]
+    if len(fr) < (24 if name in CLOUD else 18):  # twice round, for slower steam, and because browsers can stutter where a very short video starts over
+        fr *= 2
     px = [steamed(f, name, i / len(fr)).astype('uint8') for i, f in enumerate(fr)]
     Image.fromarray(px[best]).save(out / f'{name}.webp', quality=82, method=4)
     h, w = px[0].shape[:2]

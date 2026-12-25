@@ -3,8 +3,10 @@
   python render.py ingredients --out DIR [names...]   one transparent still life each
   python render.py scenes --out DIR [names...]        one still of each cooking action
   python render.py scenes --loop --out DIR [names...] every frame of each action
+  python render.py styles ...                         the same two, for the cooking styles
 """
 import argparse
+import importlib
 import pathlib
 import sys
 import time
@@ -17,12 +19,12 @@ from PIL import Image, ImageFilter
 import kit
 
 ap = argparse.ArgumentParser()
-ap.add_argument('what', choices=['ingredients', 'scenes'])
+ap.add_argument('what', choices=['ingredients', 'scenes', 'styles'])
 ap.add_argument('names', nargs='*')
 ap.add_argument('--px', type=int, default=400)
 ap.add_argument('--samples', type=int, default=32)
 ap.add_argument('--threads', type=int, default=0, help='0 uses every core')
-ap.add_argument('--loop', action='store_true', help='scenes only: render every frame of the action')
+ap.add_argument('--loop', action='store_true', help='scenes and styles: render every frame of the action')
 ap.add_argument('--shard', default='0/1', help='render every n-th name, starting at i: i/n')
 ap.add_argument('--out', type=pathlib.Path, required=True)
 a = ap.parse_args()
@@ -49,15 +51,19 @@ def still(name):
     kit.shoot(a.out / f"{name.replace('_', '-')}.png")
 
 
-def moving(anim, frames, tmp):
+def size(px, S):
+    return px, px * S.SHAPE[1] // S.SHAPE[0]
+
+
+def moving(anim, frames, tmp, small):
     """The part of the picture that changes during the loop, as a small mask.
 
     The noise seed is fixed, so tiny rough renders only differ where something moved.
     """
-    kit.setup((160, 120), 4, False)
+    kit.setup(small, 4, False)
     s = bpy.context.scene.cycles
     s.use_denoising = s.use_adaptive_sampling = False
-    first, mask = None, np.zeros((120, 160), bool)
+    first, mask = None, np.zeros(small[::-1], bool)
     for f in range(0, frames, 2):
         anim(f / frames)
         kit.shoot(tmp)
@@ -71,27 +77,27 @@ def moving(anim, frames, tmp):
 
 
 def loop(name):
-    import scenes as S
+    S = importlib.import_module(a.what)
     kit.reset()
     anim = getattr(S, name)()
     frames = S.FRAMES.get(name, 20)
     d = a.out / name.replace('_', '-')
     d.mkdir(parents=True, exist_ok=True)
-    size = (a.px, a.px * 3 // 4)
+    w, h = size(a.px, S)
     threads()
-    mask = moving(anim, frames, d / 'tmp.png')
-    soft = mask.resize(size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(size[0] / 110))
+    mask = moving(anim, frames, d / 'tmp.png', size(160, S))
+    soft = mask.resize((w, h), Image.BILINEAR).filter(ImageFilter.GaussianBlur(w / 110))
     ys, xs = np.nonzero(np.asarray(soft))  # everything the blend touches has to be rendered
     # one good frame for everything that stays still
-    kit.setup(size, a.samples * 3, False)
+    kit.setup((w, h), a.samples * 3, False)
     anim(0)
     kit.shoot(d / 'tmp.png')
     base = Image.open(d / 'tmp.png').convert('RGB')
     r = bpy.context.scene.render
-    kit.setup(size, a.samples, False)
+    kit.setup((w, h), a.samples, False)
     r.use_border = True
-    r.border_min_x, r.border_max_x = max(xs.min() - 2, 0) / size[0], min(xs.max() + 3, size[0]) / size[0]
-    r.border_min_y, r.border_max_y = 1 - min(ys.max() + 3, size[1]) / size[1], 1 - max(ys.min() - 2, 0) / size[1]
+    r.border_min_x, r.border_max_x = max(xs.min() - 2, 0) / w, min(xs.max() + 3, w) / w
+    r.border_min_y, r.border_max_y = 1 - min(ys.max() + 3, h) / h, 1 - max(ys.min() - 2, 0) / h
     print(name, 'moving area', round((r.border_max_x - r.border_min_x) * (r.border_max_y - r.border_min_y), 2), flush=True)
     for f in range(frames):  # frame 0 too: with less noise than the others, it would flicker once a loop
         anim(f / frames)
@@ -101,10 +107,10 @@ def loop(name):
 
 
 def scene(name):
-    import scenes as S
+    S = importlib.import_module(a.what)
     kit.reset()
     anim = getattr(S, name)()
-    kit.setup((a.px, a.px * 3 // 4), a.samples, False)
+    kit.setup(size(a.px, S), a.samples, False)
     threads()
     if anim:
         anim(S.POSTER.get(name, .35))
@@ -115,7 +121,7 @@ if a.what == 'ingredients':
     from ingredients import NAMES
     job = still
 else:
-    from scenes import NAMES
+    NAMES = importlib.import_module(a.what).NAMES
     job = loop if a.loop else scene
 for name in (a.names or NAMES)[i::n]:
     t = time.time()

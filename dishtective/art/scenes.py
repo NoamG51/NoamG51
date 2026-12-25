@@ -3,6 +3,7 @@ from kit import *
 import ingredients as I
 
 TABLE = '#b9d0e2'
+SHAPE = (4, 3)
 POSTER = {'shakshuka_4': .36, 'pizza_1': .75, 'guacamole_1': .6, 'pizza_2': .6, 'pizza_3': .72, 'guacamole_4': .3}
 FRAMES = {'shakshuka_4': 32, 'pizza_1': 28, 'pizza_2': 32, 'pizza_3': 32, 'guacamole_1': 32}  # the rest loop in 20
 
@@ -27,12 +28,12 @@ def board(hx=3.6, hy=2.3, a=0.):
 BZ = .32  # top of the board
 
 
-def knife(L=3.4):
-    """Edge down along +x, tip at the origin, handle behind at -x."""
+def knife(L=3.4, H=1., c=COBALT):
+    """Edge down along +x, tip at the origin, handle behind at -x. H scales the height of the blade."""
     n = 60
     x = np.linspace(0, 1, n)
-    top = .78 - .58 * np.clip((x - .45) / .55, 0, 1) ** 2
-    bot = .18 * x ** 5
+    top = H * (.78 - .58 * np.clip((x - .45) / .55, 0, 1) ** 2)
+    bot = H * .18 * x ** 5
     mid = bot + np.minimum(.2, (top - bot) * .45)  # the bevel, which has to stay under the spine at the tip
     k = np.minimum(1, (top - bot) / .3)  # thinner towards the tip
     V, F = [], []
@@ -48,10 +49,10 @@ def knife(L=3.4):
         F.append((i * 3 + 2, i * 3 + 5, n * 3 + i * 3 + 5, n * 3 + i * 3 + 2))
     F += [(0, 1, n * 3 + 1), (1, 2, n * 3 + 2, n * 3 + 1)]  # heel
     b = mesh(V, F, '#d5dae0', mat(rough=.24, metal=1.), smooth=False)
-    h = put(box(1.05, .12, .2, COBALT, mat(rough=.3, coat=.5), .1, n=30), (-L - .95, 0, .56))
-    g = Group([b, h, put(box(.12, .1, .24, '#c9ced6', steel(), .05, n=12), (-L, 0, .54))])
+    h = put(box(1.05, .12, .1 + .1 * H, c, mat(rough=.3, coat=.5), .1, n=30), (-L - .95, 0, .56 * H))
+    g = Group([b, h, put(box(.12, .1, .24 * H, '#c9ced6', steel(), .05, n=12), (-L, 0, .54 * H))])
     for i in range(3):
-        g.append(put(ball('#e8ebef', steel(), (.06, .13, .06), nu=14, nv=10), (-L - .45 - .5 * i, 0, .56)))
+        g.append(put(ball('#e8ebef', steel(), (.06, .13, .06), nu=14, nv=10), (-L - .45 - .5 * i, 0, .56 * H)))
     return g
 
 
@@ -640,9 +641,9 @@ def flames(spots):
     return go
 
 
-def pizza_4():
-    """Bake as hot as the oven goes."""
-    bpy.data.objects.remove(set_((0, .5, 1.12), 7.9, 21))
+def oven(fill, *view):
+    """A brick oven with a fire at the back. fill() puts something in it."""
+    bpy.data.objects.remove(set_(*view))
     bpy.context.scene.cycles.transparent_max_bounces = 64  # flames overlap a lot
     for o in [o for o in bpy.data.objects if o.type == 'LIGHT']:
         o.data.energy *= .16
@@ -661,7 +662,7 @@ def pizza_4():
             o = box(.42, .55, .34, c, m, .07, .015, 3, k, 10)
             o.matrix_basis = Matrix.Translation((4.1 * math.cos(a), j * 1.14 - 1.2, .1 + 3.6 * math.sin(a))) @ Matrix.Rotation(pi / 2 - a, 4, 'Y')
     mesh([(-5, 4.4, 0), (5, 4.4, 0), (5, 4.4, 5), (-5, 4.4, 5)], [(0, 1, 2, 3)], '#4a2114', mat(rough=.9))
-    pie(2.1).put((0, .55, -.1))
+    fill()
     for x, y, z, a in ((-2.55, 3.0, .43, 14), (-1.5, 3.25, .43, -10), (-2.1, 3.2, .8, 4), (2.2, 3.15, .43, 9), (2.95, 2.9, .43, -22), (2.5, 3.15, .8, -6), (.35, 3.05, .43, 3)):
         put(tube([(-.85, 0, 0), (0, .05, 0), (.85, 0, 0)], .23, lambda t, a, P: mix('#22100b', '#ff5a10', step(.35, 1., noise(P * [1, 2, 2], 4, 3))), mat(rough=.9, emit=.9)), (x, y, z), (0, 0, a))
     roof = lambda x: 3.2 * math.sqrt(1 - (x / 3.75) ** 2)
@@ -675,6 +676,11 @@ def pizza_4():
         for i, l in enumerate(gl):
             l.data.energy = 170 * (1 + .14 * math.sin(tau * 3 * t + i * 2) + .08 * math.sin(tau * 5 * t + i))
     return go
+
+
+def pizza_4():
+    """Bake as hot as the oven goes."""
+    return oven(lambda: pie(2.1).put((0, .55, -.1)), (0, .5, 1.12), 7.9, 21)
 
 
 def pizza_5():
