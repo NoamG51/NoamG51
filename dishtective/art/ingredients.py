@@ -192,8 +192,15 @@ def avocado():
 
 
 def citrus_whole(c1, c2, R=1., long=1.12, nip=.14):
-    pr = [(0, -long - nip * .4), (.16, -long), (.55, -.82 * long), (.95, -.2), (.96, .15), (.6, .8 * long), (.2, long), (.1, long + nip), (0, long + nip * 1.2)]
-    return put(lathe(pr, lambda t, s, P: mix(c1, c2, .5 + .5 * noise(P, 1.6, 2)), mat(rough=.3, sss=.15, coat=.4, bump=.5, bscale=16)), s=R)
+    a = np.linspace(0, pi, 90)
+    x = -np.cos(a)
+    end = np.exp(-(np.sin(a) / .3) ** 2)  # the ends draw out into a tip
+    pr = np.stack([.97 * np.sin(a), long * x + nip * np.sign(x) * end * np.where(x > 0, 1, .55)], -1)
+    skin = lambda t, s, P: mix(c1, c2, .5 + .5 * noise(P, 1.6, 2))
+    g = Group([lathe(pr, skin, mat(rough=.34, sss=.15, coat=.3, bump=.55, bscale=22), raw=True)])
+    z = long + nip
+    g.append(put(ball('#7d8f3a', MATTE(), (.1, .1, .05), .02, 6, nu=20, nv=12), (0, 0, z - .01)))  # where the stalk was
+    return g.put(s=R)
 
 
 def citrus_half(rind, pith, pulp, pulp2, n=10, R=1.):
@@ -208,8 +215,8 @@ def citrus_half(rind, pith, pulp, pulp2, n=10, R=1.):
     return half(1., .85, rind, face, mat(rough=.3, coat=.4, bump=.5, bscale=16), mat(rough=.12, sss=.5, sscale=.15, coat=.9), zf).put(s=R)
 
 
-def citrus(c1, c2, *f, long=1.12, nip=.14):
-    return [ground(put(citrus_whole(c1, c2, long=long, nip=nip), rot=(0, 80, 28))).put((-.5, .6, 0)),
+def citrus(c1, c2, *f, long=1.12, nip=.14, tilt=70):
+    return [ground(citrus_whole(c1, c2, long=long, nip=nip).put(rot=(0, tilt, -34))).put((-.5, .6, 0)),
             ground(citrus_half(*f, R=.95).put(rot=(54, 0, 10))).put((.7, -.75, 0))]
 
 
@@ -217,8 +224,8 @@ LIME = ('#5a9a22', '#eef2cf', '#a9cc4e', '#d3e58a')
 
 
 def lime(): return citrus('#3f7f1a', '#6fab2c', *LIME)
-def lemon(): return citrus('#f2b90c', '#fbd22a', '#f5c518', '#fdf6dc', '#f7dc58', '#fdf0a0', long=1.25, nip=.24)
-def orange(): return citrus('#ee7a08', '#f79420', '#f08a12', '#fdeccc', '#f58a1a', '#fbb550', long=1.0, nip=.03)
+def lemon(): return citrus('#f2b90c', '#fbd22a', '#f5c518', '#fdf6dc', '#f7dc58', '#fdf0a0', long=1.2, nip=.27, tilt=-72)
+def orange(): return citrus('#ee7a08', '#f79420', '#f08a12', '#fdeccc', '#f58a1a', '#fbb550', long=.95, nip=-.03, tilt=42)
 
 
 def apple():
@@ -362,7 +369,26 @@ def fan(R, col, seed=0, lobes=5, curl=.0, teeth=.16):
     return put(o, (R * .3, 0, 0))
 
 
-def bunch(leafs, col, n=14, spread=1., seed=1):
+def cilantro_leaf(R, col, seed=0):
+    """Flat and deeply cut: three lobes, each split into three rounded teeth."""
+    d = math.radians
+    lobes = [(c + k, L * (1 if k == 0 else .8), 13) for c, L in ((0, 1.), (78, .84), (-78, .84)) for k in (0, 19, -19)]
+    def out(t):
+        a = np.angle(np.exp(1j * t))
+        r = .1 + .2 * step(-.55, .3, np.cos(a))
+        for c, L, w in lobes:
+            r = np.maximum(r, L * np.clip(1 - ((a - d(c)) / d(w)) ** 2, 0, 1) ** .38)
+        return R * r
+    def z(s, t, P): return .1 * R * s ** 2 * np.cos(2 * t + seed) + .05 * R * np.sin(9 * P[..., 0] / R + seed) * s
+    def c(s, t, P):
+        a = np.angle(np.exp(1j * t))
+        vein = sum(np.exp(-((a - d(c)) * s / .035) ** 2) for c in (0, 78, -78))
+        return mix(col, '#b9dc84', .55 * vein * (1 - .6 * s) + .12 * noise(P, 4, seed))
+    return put(disk(out, c, LEAF(), z=z, nr=22, nt=320), (R * .1, 0, 0))
+
+
+def bunch(leafs, col, n=14, spread=1., seed=1, face=0):
+    """Tied stalks that fan out. face: how far the leaves turn towards the camera, in degrees."""
     g = Group()
     r = np.random.default_rng(seed)
     for i in range(n):
@@ -371,35 +397,45 @@ def bunch(leafs, col, n=14, spread=1., seed=1):
         x, y, z = L * math.sin(a), L * math.cos(a), r.uniform(.12, .75)
         g.append(tube([(a * .12, -1.3, .1 + z * .1), (a * .1, -.4, .16), (x * .5, y * .45 - .2, z * .75), (x, y - .4, z)], [.045, .04, .03, .02], '#7fae44', MATTE(), nv=8, n=24))
         for k in range(3):
-            g.append(put(leafs(i * 3 + k), (x * (1 - .06 * k), y - .4 - .16 * k, z + .02), (r.uniform(-28, 28), r.uniform(-22, 12), 90 - math.degrees(a) + (k - 1) * 62)))
+            g.append(put(leafs(i * 3 + k), (x * (1 - .06 * k), y - .4 - .16 * k, z + .02 + .001 * face * k), (r.uniform(-28, 28), r.uniform(-22, 12), 90 - math.degrees(a) + (k - 1) * 62)))
+            if face:  # turn it about its own stalk
+                at = Vector((x * (1 - .06 * k), y - .4 - .16 * k, z + .02))
+                g[-1].matrix_basis = Matrix.Translation(at) @ Matrix.Rotation(math.radians(face), 4, 'X') @ Matrix.Translation(-at) @ g[-1].matrix_basis
     g.append(tube([(-.16, -.5, .16), (0, -.52, .3), (.16, -.5, .16), (0, -.48, .03), (-.16, -.5, .16)], .035, '#e9dcc0', MATTE(), nv=8))
     return [ground(g)]
 
 
-def cilantro(): return bunch(lambda i: fan(.5 + .07 * (i % 3), '#58a536' if i % 2 else '#74b944', i, 3, .02, .07), '#5a9')
+def cilantro(): return bunch(lambda i: cilantro_leaf(.62 + .08 * (i % 3), ('#3f9430', '#55a83a', '#6fb848')[i % 3], i), '', n=11, spread=1.1, face=38)
 def parsley(): return bunch(lambda i: fan(.44 + .05 * (i % 3), '#1f611f' if i % 2 else '#2d7526', i, 7, .3), '#2a6', n=20, seed=4)
 
 
 def basil_sprig(R=1.):
-    g = Group([tube([(0, 0, -.35), (.02, 0, .2), (0, 0, .75)], [.08, .06, .03], '#7fae44', MATTE())])
-    for lay, (n, L, W, el, z) in enumerate([(5, 1.45, .46, 4, .0), (4, 1.2, .42, -16, .3), (4, .85, .32, -36, .52), (3, .5, .19, -58, .7)]):
+    """Broad, glossy, domed leaves in crossed pairs, smaller and paler towards the top."""
+    g = Group([tube([(0, 0, -.5), (.02, 0, .2), (0, 0, .8)], [.08, .06, .03], '#8fb552', MATTE())])
+    m = mat(rough=.24, sss=.25, rad=(.4, 1, .2), sscale=.06, coat=.45)
+    for lay, (n, L, el, z, col) in enumerate([(2, 1.55, 6, 0, '#2c7d24'), (2, 1.4, 0, .16, '#38902c'), (2, 1.05, -20, .42, '#48a234'),
+                                              (2, .74, -34, .56, '#5cb03e'), (2, .44, -56, .7, '#80c653')]):
         for i in range(n):
-            l = leaf(L * rng.uniform(.9, 1.06), W, ('#2c7a24', '#3a8f2c', '#48a035', '#62b544')[lay], '#9ccb66', cup=-.55, bend=.34 - .06 * lay, seed=i, tip=2.2, ruffle=.04, nveins=5)
-            g.append(put(l, (0, 0, z), (rng.uniform(-14, 14), el + rng.uniform(-6, 6), i * 360 / n + lay * 40 + rng.uniform(-8, 8))))
+            l = leaf(L * rng.uniform(.95, 1.05), .4 * L, col, '#a9d374', cup=-.32, bend=.24, seed=i + lay, nveins=4, broad=.6, quilt=.1, m=m)
+            g.append(put(l, (0, 0, z), (rng.uniform(-8, 8), el + rng.uniform(-4, 4), i * 360 / n + 18 + lay * 90 + rng.uniform(-7, 7) - 28 * (lay > 1))))
     return g.put(s=R)
 
 
-def basil(): return [ground(basil_sprig())]
+def basil():
+    m = mat(rough=.24, sss=.25, rad=(.4, 1, .2), sscale=.06, coat=.45)
+    loose = leaf(1.05, .4, '#3a8f2c', '#a9d374', cup=-.3, bend=.12, broad=.6, quilt=.1, nveins=4, m=m)
+    return [ground(basil_sprig().put(rot=(20, 0, 0))), ground(put(loose, (0, 0, 0), (0, 0, -20))).put((.75, -1.45, 0))]
 
 
 def mint():
-    g = Group([tube([(-1.7, -.6, 0), (-.6, -.15, .2), (.5, .1, .45), (1.1, .25, .6)], [.06, .05, .04, .02], '#6f8f3c', MATTE())])
-    for k, (x, y, z, L) in enumerate([(-.95, -.3, .15, 1.0), (-.3, -.08, .27, 1.05), (.3, .06, .42, .9), (.75, .16, .52, .65), (1.05, .24, .6, .42)]):
-        for sd in (-1, 1):
-            l = leaf(L, .36 * L, '#2f8a42', '#86c486', cup=.3, bend=.18, serr=.2, ruffle=.09, seed=k, tip=1., nveins=8)
-            g.append(put(l, (x, y, z), (rng.uniform(-10, 10), -14, 14 + sd * (74 - k * 6))))
-    g.append(put(leaf(.55, .18, '#5cb25c', cup=.4, bend=.1, serr=.2), (1.08, .25, .6), (0, -18, 14)))
-    return [ground(g)]
+    """Crinkled, saw-edged leaves in crossed pairs, with the tip of the sprig towards us."""
+    g = Group([tube([(0, 0, -1.5), (.05, 0, -.5), (0, 0, .5)], [.075, .065, .04], '#7d8a4a', MATTE())])
+    m = mat(rough=.5, sss=.25, rad=(.4, 1, .2), sscale=.06, coat=.05)
+    for lay, (L, el, z, col) in enumerate([(1.25, 14, -.72, '#2b8442'), (1.3, 6, -.3, '#35954c'), (1.08, -8, .05, '#44a75a'), (.74, -24, .3, '#60bb6c'), (.42, -46, .46, '#8bd18c')]):
+        for i in range(2):
+            l = leaf(L * rng.uniform(.95, 1.05), .31 * L, col, '#a5dcae', cup=.28, bend=.2, serr=.16, ruffle=.05, seed=i + 2 * lay, nveins=8, broad=.7, teeth=15, quilt=.2, nu=150, m=m)
+            g.append(put(l, (0, 0, z), (rng.uniform(-8, 8), el + rng.uniform(-4, 4), 180 * i + 12 + 90 * lay + rng.uniform(-6, 6))))
+    return [ground(g.put(rot=(40, 0, 0)))]
 
 
 # ---------- bowls ----------
@@ -485,9 +521,16 @@ def rice(): return bowl_of([ball(c, mat(rough=.35, sss=.4), (.1, .032, .032), nu
 
 def chickpeas():
     def one(i):
-        o = Group([ball(lambda P: mix('#e3bd78', '#cfa058', .5 + .5 * noise(P, 4, i)), mat(rough=.45, sss=.25, coat=.2), (.17, .155, .15), .012, 9, i, 24, 16)])
-        return o[0]
-    return bowl_of([one(1), one(2), one(3)], 105, .19)
+        """Round, with a little beak and a crease running back from it."""
+        a = np.linspace(0, pi, 34)
+        T, A = np.meshgrid(np.linspace(0, tau, 48, endpoint=False), a, indexing='ij')
+        N = np.stack([-np.cos(A), np.sin(A) * np.cos(T), np.sin(A) * np.sin(T)], -1)
+        x, y = N[..., 0], N[..., 1]
+        crease = np.exp(-(y / .13) ** 2) * step(-.75, .1, x) * (1 - step(.8, .95, x))
+        r = 1 + .34 * np.exp(-(1 - x) / .045) - .2 * crease + .035 * noise(N, 2.2, i)
+        c = mix(mix('#f0d29a', '#dcb06a', .5 + .5 * noise(N, 3, i)), '#a8743a', .8 * crease + .6 * step(.965, 1, x))
+        return grid(N * (r * .172)[..., None] * np.array([1.04, 1, .95]), c, mat(rough=.42, sss=.25, coat=.2), cu=True)
+    return bowl_of([one(1), one(2), one(3)], 66, .22)
 
 
 def olives():
@@ -530,12 +573,16 @@ def wedge(col, m, wob=.0, h=.42, ang=.62, L=2.1, f=4):
 
 
 def parmesan():
-    c = lambda P: mix(mix('#f2d78c', '#e4bd62', .5 + .5 * noise(P, 5, 2, 4)), '#a8742a', step(.93, .95, P[:, 0]))
-    m = mat(rough=.6, sss=.25, bump=.9, bscale=10)
-    g = [ground(put(wedge(c, m, .035, .5), rot=(0, 0, 118))).put((.45, -.75, 0))]
-    for i in range(9):
-        k = rng.uniform(.06, .17)
-        g.append(put(box(k, k * .8, k * .6, '#efd083', m, .02, .03, 7, i, 8), (rng.uniform(-1.1, 1.3), rng.uniform(-1.35, -.9), k * .6), (0, 0, rng.uniform(0, 360))))
+    def c(P):
+        rind = step(.86, .92, P[:, 0])
+        body = mix('#f6e0a0', '#e6c06a', .5 + .6 * noise(P, 6, 2, 4))
+        body = mix(body, '#fff6d8', step(.55, .8, noise(P, 13, 8, 2)))  # the little white crystals
+        return body * (1 - rind[:, None]) + mix('#b9822f', '#8f5a1c', .5 + .6 * noise(P, 4, 9)) * rind[:, None]
+    m = mat(rough=.6, sss=.2, bump=1., bscale=9)
+    g = [ground(put(wedge(c, m, .045, .52, .5), rot=(0, 0, 14))).put((-1.05, .1, 0))]
+    crumb = lambda P: mix('#f6e0a0', '#e6c06a', .5 + .5 * noise(P, 9, 4))
+    for i, (x, y, k) in enumerate([(-.75, -.75, .2), (-.3, -1.0, .14), (-1.15, -.6, .1), (.1, -.85, .08), (-.62, -1.12, .07), (.32, -1.02, .1)]):
+        g.append(put(box(k, k * .8, k * .7, crumb, m, .02, .05, 6, i, 14), (x, y, k * .7), (0, 0, rng.uniform(0, 360))))
     return g
 
 
@@ -681,17 +728,25 @@ def salmon():
 
 
 def ground_beef():
-    g = Group()
-    m = mat(rough=.35, sss=.3, coat=.35, bump=.5, bscale=12)
-    for i in range(230):
-        r, a = 1.15 * math.sqrt(rng.uniform()), rng.uniform(0, tau)
-        z = .1 + rng.uniform(.2, 1) * .85 * (1 - (r / 1.25) ** 2)
-        d = rng.uniform(0, tau)
-        k = rng.uniform(.2, .36)
+    """A mound of mince: fine strands that all came out of the grinder the same way, flecked with fat."""
+    m = mat(rough=.38, sss=.35, coat=.25, bump=.6, bscale=22)
+    R, H = 1.3, .8
+    dome = lambda x, y: H * max(0, 1 - (x * x + y * y) / R ** 2) ** .6
+    g = Group([put(disk(R * .95, '#8f2420', m, z=lambda s, t, P: (H - .08) * np.clip(1 - s * s, 0, 1) ** .6))])
+    for i in range(330):
+        r, a = 1.22 * math.sqrt((i + .5) / 330), i * 2.39996
         x, y = r * math.cos(a), r * math.sin(a)
-        c = ['#b8322a', '#c4483a', '#a8261f', '#e0a090'][min(3, int(rng.uniform(0, 3.4)))]
-        g.append(tube([(x - k * math.cos(d), y - k * math.sin(d), z - .05), (x + rng.normal() * .06, y + rng.normal() * .06, z + .06), (x + k * math.cos(d), y + k * math.sin(d), z - .05)],
-                      [.05, .07, .07, .05], c, m, nv=12, n=14))
+        d = .5 + 1.1 * math.sin(1.3 * x + .6) + .9 * math.cos(1.5 * y) + rng.normal() * .22
+        k, w, f = rng.uniform(.17, .3), rng.uniform(.02, .06), rng.uniform(0, tau)
+        up = rng.uniform(-.01, .07)
+        pts = []
+        for u in np.linspace(-1, 1, 6):
+            px = x + u * k * math.cos(d) - w * math.sin(3.4 * u + f) * math.sin(d)
+            py = y + u * k * math.sin(d) + w * math.sin(3.4 * u + f) * math.cos(d)
+            pts.append((px, py, dome(px, py) + up - .05 * u ** 4))
+        base = ('#c9473f', '#bd3a34', '#d25a50', '#b3302c')[i % 4]
+        fleck = lambda t, b, P, base=base, i=i: mix(base, '#f3cfc0', .85 * step(.42, .72, noise(P, 7, i % 9, 2)))
+        g.append(tube(pts, [.042, .056, .058, .056, .042], fleck, m, nv=10, n=22))
     return [ground(g)]
 
 

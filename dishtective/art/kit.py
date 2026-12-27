@@ -247,19 +247,22 @@ def box(hx, hy, hz, col, m, b=.1, wob=0., f=2., seed=0, n=22, warp=None):
     return o
 
 
-def leaf(L=1., W=.4, col='#3f8f35', vein='#9cc56a', cup=.15, bend=.3, ruffle=0., serr=0., tip=1.6, m=None, seed=0, nveins=6):
-    """Leaf from the origin along +x."""
-    nu, nv = 60, 25
+def leaf(L=1., W=.4, col='#3f8f35', vein='#9cc56a', cup=.15, bend=.3, ruffle=0., serr=0., tip=1.6, m=None, seed=0, nveins=6, broad=0.,
+         teeth=13, quilt=.05, nu=60):
+    """Leaf from the origin along +x. broad: an egg-shaped outline this full (try .6) in place of the pointed one."""
+    nv = 25
     U, V = np.meshgrid(np.linspace(0, 1, nu), np.linspace(-1, 1, nv), indexing='ij')
     w = W * (np.sin(pi * U ** .75) ** .8 * (1 - U ** (3 * tip)) + .015)
+    if broad:
+        w = W * (np.sin(pi * U ** .66) ** broad * (1 - .55 * step(.8, 1, U)) * step(0, .05, U) + .02)
     if serr:
-        w = w * (1 + serr * ((U * 13) % 1 - .5))
+        w = w * (1 + serr * ((U * teeth) % 1 - .5))
     x = L * U + 0.
     y = V * w
     side = np.abs(np.sin(pi * nveins * (U - .28 * np.abs(V))))
     Q = V * w / W  # cupping fades towards the narrow tip
-    z = cup * W * Q ** 2 * 1.4 - bend * L * U ** 2 - .035 * W * (1 - side) ** 2 * (np.abs(V) < .95)
-    z += .05 * W * side
+    z = cup * W * Q ** 2 * 1.4 - bend * L * U ** 2 - .035 * W * (1 - side) ** 2 * (np.abs(V) < .95) * (not broad)
+    z += quilt * W * side * (1 - np.abs(V) ** 5 if broad and not serr else 1)  # a smooth edge, unless it has teeth
     if ruffle:
         z += ruffle * W * np.abs(Q) ** 1.5 * np.sin(U * 26 + 3 * np.sign(V) + seed)
     P = np.stack([x, y, z], -1)
