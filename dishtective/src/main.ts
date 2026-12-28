@@ -373,7 +373,7 @@ function start() {
   $<HTMLInputElement>('find').value = ''
   filter()
   say(null, 'Guess an ingredient, or name the dish. Every try opens a new clue.')
-  $('dishes').replaceChildren(...dishes.map((d) => h('a', { href: `#dish-${d.id}`, 'aria-current': d === dish ? 'page' : undefined }, `Dish ${d.id}`)))
+  $('dishes').replaceChildren(h('span', { 'aria-hidden': 'true' }, 'Dish'), ...dishes.map((d) => h('a', { href: `#dish-${d.id}`, 'aria-label': `Dish ${d.id}`, 'aria-current': d === dish ? 'page' : undefined }, `${d.id}`)))
   for (const li of slots) li.replaceChildren()
   for (const el of clueRows) delete el.dataset.now
   watch.disconnect()

@@ -54,5 +54,6 @@
   {"id": "bacon", "name": "Bacon", "also": ["pancetta"], "family": "cured-meat"},
   {"id": "pepperoni", "name": "Pepperoni", "also": ["salami"], "family": "cured-meat"},
   {"id": "shrimp", "name": "Shrimp", "also": ["prawns"], "family": "seafood"},
-  {"id": "salmon", "name": "Salmon", "also": ["fish"], "family": "seafood"}
+  {"id": "salmon", "name": "Salmon", "also": ["fish"], "family": "seafood"},
+  {"id": "soy-sauce", "name": "Soy sauce", "also": ["soy", "shoyu", "tamari"], "family": "sauce"}
 ]

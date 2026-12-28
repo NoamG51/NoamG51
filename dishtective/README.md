@@ -2,7 +2,7 @@
 
 Guess the dish. You start with one clue, and every try opens the next. One dish, 10 tries.
 
-This is a playable demo with three dishes. Everything runs in the browser, and progress is saved there too.
+This is a playable demo with ten dishes. Everything runs in the browser, and progress is saved there too.
 
 ## Run it
 
@@ -23,7 +23,18 @@ The game opens at http://localhost:5173, and changes show up as you save.
 | `npm run build` | Builds the site into `dist/`, ready for any static host |
 | `npm run single` | Builds one file, `dist-single/index.html`, that opens with a double-click and works offline |
 
-To see the cooking loops without playing a round, press **Name the dish** and type the answer: Shakshuka for dish 1, Guacamole for dish 2, Pepperoni pizza for dish 3.
+To see the cooking loops without playing a round, press **Name the dish** and type the answer:
+
+1. Shakshuka
+2. Guacamole
+3. Pepperoni pizza
+4. Spaghetti bolognese
+5. Butter chicken
+6. Falafel
+7. Chocolate chip cookies
+8. Ratatouille
+9. Fried rice
+10. Shepherd’s pie
 
 ## How a round works
 
@@ -68,7 +79,8 @@ Every food and cooking action is a 3D model written in Python and rendered with 
 |---|---|
 | `art/kit.py` | Shapes, materials, lights and camera |
 | `art/ingredients.py` | One function for each food |
-| `art/scenes.py` | One function for each recipe step and finished dish. `go(t)` moves it, from 0 to 1 |
+| `art/scenes.py` | One function for each recipe step and finished dish of dishes 1 to 3. `go(t)` moves it, from 0 to 1 |
+| `art/dishes.py` | The same, for dishes 4 to 10 |
 | `art/styles.py` | One function for each cooking style, made the same way |
 | `art/render.py` | Renders them to PNG |
 | `art/encode.py` | Turns the PNGs into the files in `src/art/`, and adds the steam |
@@ -84,6 +96,8 @@ python render.py ingredients --out renders/ing
 python render.py ingredients --px 480 --samples 48 --out renders/ing plate
 python render.py scenes --px 960 --samples 64 --out renders/stills shakshuka_5 guacamole_5 pizza_5
 python render.py scenes --loop --px 640 --samples 14 --out renders/loops shakshuka_1 shakshuka_2 shakshuka_3 shakshuka_4
+python render.py dishes --px 960 --samples 64 --out renders/stills falafel_5
+python render.py dishes --loop --px 640 --samples 14 --out renders/loops falafel_1 falafel_2 falafel_3 falafel_4
 python render.py styles --loop --px 480 --samples 16 --out renders/loops
 python encode.py renders ../src/art
 ```
@@ -94,4 +108,4 @@ Add names at the end of a `render.py` command to draw only those. On a laptop, e
 
 - A new dish every day, streaks and stats
 - Scrambled answers, so they can't be read in the page's code
-- The full lists: the pantry has 56 of about 300 foods, and there are 137 of about 500 dish names
+- The full lists: the pantry has 57 of about 300 foods, and there are 137 of about 500 dish names

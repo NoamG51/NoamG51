@@ -3,7 +3,8 @@
   python render.py ingredients --out DIR [names...]   one transparent still life each
   python render.py scenes --out DIR [names...]        one still of each cooking action
   python render.py scenes --loop --out DIR [names...] every frame of each action
-  python render.py styles ...                         the same two, for the cooking styles
+  python render.py dishes ...                         the same two, for dishes 4 to 10
+  python render.py styles ...                         and for the cooking styles
 """
 import argparse
 import importlib
@@ -19,12 +20,12 @@ from PIL import Image, ImageFilter
 import kit
 
 ap = argparse.ArgumentParser()
-ap.add_argument('what', choices=['ingredients', 'scenes', 'styles'])
+ap.add_argument('what', choices=['ingredients', 'scenes', 'dishes', 'styles'])
 ap.add_argument('names', nargs='*')
 ap.add_argument('--px', type=int, default=400)
 ap.add_argument('--samples', type=int, default=32)
 ap.add_argument('--threads', type=int, default=0, help='0 uses every core')
-ap.add_argument('--loop', action='store_true', help='scenes and styles: render every frame of the action')
+ap.add_argument('--loop', action='store_true', help='all but ingredients: render every frame of the action')
 ap.add_argument('--shard', default='0/1', help='render every n-th name, starting at i: i/n')
 ap.add_argument('--out', type=pathlib.Path, required=True)
 a = ap.parse_args()

@@ -131,10 +131,12 @@ def style_mash():
 
 
 # ---------- machines ----------
-def style_knead():
-    """A stand mixer with its dough hook."""
-    set_((-.1, 0, 1.82), 8.7, 26, -24)
-    m, x = mat(rough=.2, coat=.8), -1.0
+MIX = -1.0
+
+
+def mixer():
+    """A stand mixer. Its bowl stands at (MIX, 0, .38)."""
+    m, x = mat(rough=.2, coat=.8), MIX
     put(box(2.25, 1.2, .2, COBALT, m, .18, n=40), (.05, 0, .2))
     put(box(.6, .62, 1.5, COBALT, m, .42, n=40, warp=lambda P: P * np.stack([1.12 - .1 * P[:, 2], 1.05 - .06 * P[:, 2], np.ones(len(P))], -1)), (1.55, 0, 1.75))
     put(box(2.15, .78, .68, COBALT, m, .66, n=60), (.1, 0, 3.4))
@@ -143,6 +145,13 @@ def style_knead():
     put(lathe([(0, .12), (.13, .12), (.16, .06), (.16, -.1)], STEEL, steel()), (1.35, -.74, 3.62), (90, 0, 0))
     put(bowl(1.38, 1.4), (x, 0, .38))
     put(tube([(0, 0, 0), (0, 0, .5)], .26, STEEL, steel()), (x, 0, 2.45))
+
+
+def style_knead():
+    """A stand mixer with its dough hook."""
+    set_((-.1, 0, 1.82), 8.7, 26, -24)
+    mixer()
+    x = MIX
     h = Group([tube([(0, 0, 1.75), (0, 0, 1.45), (.3, 0, 1.2), (.52, .1, .8), (.3, .4, .4), (-.15, .35, .1), (-.4, 0, 0)], [.15, .15, .16, .16, .15, .13, .08], '#b9c0cb', mat(rough=.28, metal=1.), n=90)]).rig()
     def go(t):
         a = tau * t
@@ -168,22 +177,30 @@ def glass():
     return m
 
 
-def style_blend():
-    """A blender, with water whirling in the jar."""
-    set_((.12, 0, 2.08), 8.4, 20, -10)
+def jar(z):
+    """The radius of the blender's jar at a height."""
+    return .84 + .32 * np.clip((z - 1.4) / 2.5, 0, 1)
+
+
+def blender():
     m = mat(rough=.2, coat=.8)
     lathe([(0, 0), (1.3, 0), (1.35, .1), (1.2, .7), (1.0, 1.15), (.9, 1.25), (0, 1.25)], COBALT, m)
     put(lathe([(0, .1), (.3, .1), (.36, .02), (.36, -.2)], STEEL, steel()), (0, -1.22, .55), (82, 0, 0))
     put(box(.035, .02, .15, COBALT, m, .02, n=8), (.04, -1.35, .62), (0, 20, 0))
     lathe([(.86, 1.25), (.86, 1.45), (.8, 1.45)], STEEL, steel())
-    wall = lambda z: .84 + .32 * np.clip((z - 1.4) / 2.5, 0, 1)
     z = np.linspace(1.42, 3.95, 40)
-    lathe(np.stack([wall(z), z], -1), '#ffffff', glass(), raw=True, nu=120)
+    lathe(np.stack([jar(z), z], -1), '#ffffff', glass(), raw=True, nu=120)
     tube([(1.05, 0, 3.65), (1.6, 0, 3.6), (1.72, 0, 3.0), (1.5, 0, 2.2), (.92, 0, 1.95)], .13, COBALT, m, n=70)
     lathe([(0, 4.32), (.35, 4.32), (.42, 4.2), (1.1, 4.16), (1.22, 4.08), (1.22, 3.92), (1.1, 3.88), (0, 3.88)], COBALT, m)
+
+
+def style_blend():
+    """A blender, with water whirling in the jar."""
+    set_((.12, 0, 2.08), 8.4, 20, -10)
+    blender()
     # the water: a funnel inside a wall, with streaks that turn
     s = np.linspace(0, 1, 60)
-    r = np.concatenate([wall(1.45 + 1.75 * s[:40] / s[39]) * .97, wall(3.2) * .97 * (1 - s[1:])])
+    r = np.concatenate([jar(1.45 + 1.75 * s[:40] / s[39]) * .97, jar(3.2) * .97 * (1 - s[1:])])
     h = np.concatenate([1.45 + 1.75 * s[:40] / s[39], 3.2 - 1.2 * (1 - (1 - s[1:]) ** .8) ** 1.6])
     def c(t, u, P):
         q = np.sin(3 * t + 5.5 * P[..., 2] + 2.5 * np.hypot(P[..., 0], P[..., 1])) * .6 + .5 * noise(P, 1.6, 3)
@@ -230,9 +247,8 @@ def basket(R=1.4, H=.95):
     return g
 
 
-def style_fry():
-    """A basket in hot, bubbling oil."""
-    set_((.35, .1, .95), 8.4, 48)
+def fryer():
+    """A basket in hot, bubbling oil. The oil comes up to z = 1.1."""
     iron = mat(rough=.38, coat=.15, bump=.12, bscale=30)
     pot(2.45, 1.5, '#23262b', '#2c3036', '#23262b', iron)
     oil = water(2.31, 1.1, ('#d08d12', '#f1bb3c'), .05, .5, 1.)
@@ -242,6 +258,11 @@ def style_fry():
         b.location = (-.1, -.1, .55 + .16 * math.sin(tau * t))
         both(oil, f1, f2)(t)
     return go
+
+
+def style_fry():
+    set_((.35, .1, .95), 8.4, 48)
+    return fryer()
 
 
 def style_simmer():
@@ -276,13 +297,17 @@ def slotted(L=3.4):
     return Group([b, tube([(.82, 0, 0), (1.2, 0, .2), (L * .7, 0, .5), (L + .8, 0, .7)], [.11, .08, .09, .15], STEEL, steel(), flat=.45)])
 
 
-def style_poach():
-    """Water that barely moves, in a wide shallow pan."""
-    set_((.35, 0, .4), 8.6, 50)
-    R = 2.6
+def wide_pan(R=2.6):
+    """A shallow enamel pan."""
     band = lambda t, s, P: mix(mix(COBALT, WHITE, step(.5, .51, s)), COBALT, step(.93, .95, P[..., 2]))
     lathe([(0, 0), (.88 * R, 0), (.97 * R, .1), (1.03 * R, .95), (1.06 * R, 1.0), (1.0 * R, 1.02), (.93 * R, .2), (.85 * R, .1), (0, .1)], band, ENAMEL(), nu=160, nv=200)
     put(box(1.3, .24, .1, COBALT, ENAMEL(), .09, n=40), (R + 1.2, 0, .9), (0, -6, 0)).matrix_basis = Matrix.Rotation(math.radians(-32), 4, 'Z') @ Matrix.Translation((R + 1.2, 0, .9)) @ Matrix.Rotation(math.radians(-6), 4, 'Y')
+
+
+def style_poach():
+    """Water that barely moves, in a wide shallow pan."""
+    set_((.35, 0, .4), 8.6, 50)
+    wide_pan()
     w = water(2.5, .68, amp=.035, f=.3)
     b = bubbles(R=2.2, z=.69, n=12, c='#eef9fb')
     s = slotted().put(rot=(0, -22, 0)).rig()
@@ -292,6 +317,11 @@ def style_poach():
         s.rotation_euler = (math.radians(6 * math.sin(tau * t)), 0, math.radians(38))
         both(w, b)(t)
     return go
+
+
+def lid_(R):
+    return Group([lathe([(0, .62), (.4 * R, .6), (.8 * R, .36), (1.02 * R, .1), (1.06 * R, .02), (1.02 * R, -.02), (.8 * R, .28), (0, .54)], lambda t, s, P: mix(WHITE, COBALT, 1 - step(.1, .12, P[..., 2])), ENAMEL(), nu=140, nv=160),
+                  put(ball(COBALT, ENAMEL(), (.3, .3, .2)), (0, 0, .8)), tube([(0, 0, .55), (0, 0, .75)], .12, COBALT, ENAMEL())])
 
 
 def style_steam():
@@ -307,8 +337,7 @@ def style_steam():
             d = np.minimum(d, np.hypot(u * .36, P[..., 2] - z))
         return mix('#20262f', STEEL, np.where((s < .5) & (d < .085), 0., 1.))
     lathe([(.9 * R, 1.2), (1.0 * R, 1.26), (1.02 * R, 1.35), (1.02 * R, 2.4), (1.06 * R, 2.44), (1.04 * R, 2.5), (.97 * R, 2.44), (.96 * R, 1.4), (0, 1.4)], tier, mat(rough=.24, metal=1.), nu=900, nv=260)
-    lid = Group([lathe([(0, .62), (.4 * R, .6), (.8 * R, .36), (1.02 * R, .1), (1.06 * R, .02), (1.02 * R, -.02), (.8 * R, .28), (0, .54)], lambda t, s, P: mix(WHITE, COBALT, 1 - step(.1, .12, P[..., 2])), ENAMEL(), nu=140, nv=160),
-                 put(ball(COBALT, ENAMEL(), (.3, .3, .2)), (0, 0, .8)), tube([(0, 0, .55), (0, 0, .75)], .12, COBALT, ENAMEL())]).rig()
+    lid = lid_(R).rig()
     def go(t):
         lid.location = (.55, .1, 2.78 + .04 * math.sin(tau * 3 * t))
         lid.rotation_euler = (math.radians(4 + 1.5 * math.sin(tau * 2 * t + 1)), math.radians(13 + 2 * math.sin(tau * 3 * t)), 0)
@@ -323,9 +352,8 @@ def dim(k, amb):
     bpy.context.scene.world.node_tree.nodes['Background'].inputs[1].default_value = amb
 
 
-def style_grill():
-    """Bars over glowing coals."""
-    set_((0, 0, .9), 8.4, 48)
+def coals():
+    """A grill: bars at z = 1.44 over glowing coals."""
     dim(.55, .28)
     bpy.context.scene.cycles.transparent_max_bounces = 64
     R = 3.0
@@ -352,6 +380,11 @@ def style_grill():
     return go
 
 
+def style_grill():
+    set_((0, 0, .9), 8.4, 48)
+    return coals()
+
+
 def style_bake():
     """The brick oven from the pizza, with an empty tray."""
     def tray():
@@ -359,9 +392,9 @@ def style_bake():
     return oven(tray, (0, .5, 1.3), 8.2, 21)
 
 
-def style_roast():
-    """A roasting tin over the glowing bar of a kitchen oven."""
-    bpy.data.objects.remove(set_((0, 0, 1.62), 7.6, 17, -8))
+def stove(fill, *view, rack=.95):
+    """A kitchen oven with a glowing bar. fill() puts something on its rack, at z = rack + .03."""
+    bpy.data.objects.remove(set_(*view))
     dim(1., .55)
     X, Z, D = 2.75, 3.0, 3.6
     speck = lambda P: mix('#262b38', '#8f99ad', step(.52, .6, noise(P, 9, 3, 3)))
@@ -377,18 +410,10 @@ def style_roast():
         put(lathe([(0, .3), (.22, .3), (.27, .22), (.27, 0)], COBALT, ENAMEL()), (x, -.4, Z + .62), (90, 0, 0))
     m = steel()
     for x in np.linspace(-X + .1, X - .1, 19):
-        tube([(x, .1, .95), (x, D - .1, .95)], .028, STEEL, m, nv=8, n=3)
+        tube([(x, .1, rack), (x, D - .1, rack)], .028, STEEL, m, nv=8, n=3)
     for y in (.12, 1.9, D - .15):
-        tube([(-X, y, .92), (X, y, .92)], .045, STEEL, m, nv=8, n=3)
-    # the tin
-    sq = lambda T, S, r, z: (r / (np.abs(np.cos(T)) ** 6 + np.abs(np.sin(T)) ** 6) ** (1 / 6), z)
-    put(lathe([(0, 0), (.9, 0), (.97, .06), (1.0, .72), (1.05, .76), (1.03, .82), (.97, .76), (.93, .12), (0, .1)], '#aeb6c2', mat(rough=.34, metal=.9), sq, nu=200, nv=200), (0, 1.75, .99), s=(2.0, 1.3, 1.15))
-    for x in np.linspace(-1.7, 1.7, 15):
-        tube([(x, .62, 1.72), (x, 1.75, 1.6), (x, 2.88, 1.72)], .03, '#f3f5f8', m, nv=8, n=16)
-    for y in (.75, 2.75):
-        tube([(-1.8, y, 1.7), (1.8, y, 1.7)], .036, '#f3f5f8', m, nv=8, n=3)
-    for s in (-1, 1):
-        tube([(s * 2.0, 1.3, 1.75), (s * 2.42, 1.35, 1.83), (s * 2.42, 2.15, 1.83), (s * 2.0, 2.2, 1.75)], .07, STEEL, m)
+        tube([(-X, y, rack - .03), (X, y, rack - .03)], .045, STEEL, m, nv=8, n=3)
+    fill()
     # the bar that glows
     p = []
     for i in range(7):
@@ -403,6 +428,23 @@ def style_roast():
         glow.default_value = .72 + .33 * q
         gl.data.energy = 50 + 70 * q
     return go
+
+
+def tin():
+    m = steel()
+    sq = lambda T, S, r, z: (r / (np.abs(np.cos(T)) ** 6 + np.abs(np.sin(T)) ** 6) ** (1 / 6), z)
+    put(lathe([(0, 0), (.9, 0), (.97, .06), (1.0, .72), (1.05, .76), (1.03, .82), (.97, .76), (.93, .12), (0, .1)], '#aeb6c2', mat(rough=.34, metal=.9), sq, nu=200, nv=200), (0, 1.75, .99), s=(2.0, 1.3, 1.15))
+    for x in np.linspace(-1.7, 1.7, 15):
+        tube([(x, .62, 1.72), (x, 1.75, 1.6), (x, 2.88, 1.72)], .03, '#f3f5f8', m, nv=8, n=16)
+    for y in (.75, 2.75):
+        tube([(-1.8, y, 1.7), (1.8, y, 1.7)], .036, '#f3f5f8', m, nv=8, n=3)
+    for s in (-1, 1):
+        tube([(s * 2.0, 1.3, 1.75), (s * 2.42, 1.35, 1.83), (s * 2.42, 2.15, 1.83), (s * 2.0, 2.2, 1.75)], .07, STEEL, m)
+
+
+def style_roast():
+    """A roasting tin over the glowing bar."""
+    return stove(tin, (0, 0, 1.62), 7.6, 17, -8)
 
 
 NAMES = ['style_' + n for n in 'chop slice roll mix mash knead blend saute fry simmer poach steam grill roast bake'.split()]

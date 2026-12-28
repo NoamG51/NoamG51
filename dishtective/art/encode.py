@@ -9,13 +9,14 @@ import sys
 import imageio_ffmpeg
 import numpy as np
 from PIL import Image
+import dishes
 import scenes
 import styles
 
 FPS = 12
-POSTER = scenes.POSTER | styles.POSTER
-CUT = {'shakshuka-4', 'guacamole-1', 'pizza-1', 'pizza-2', 'pizza-3'}  # these end somewhere new: hold, then fade back to the start
-STEAM = {'shakshuka-2': .16, 'shakshuka-3': .26, 'shakshuka-4': .2, 'shakshuka-5': .3}
+POSTER = scenes.POSTER | dishes.POSTER | styles.POSTER
+CUT = {'shakshuka-4', 'guacamole-1', 'pizza-1', 'pizza-2', 'pizza-3'} | dishes.CUT  # these end somewhere new: hold, then fade back to the start
+STEAM = {'shakshuka-2': .16, 'shakshuka-3': .26, 'shakshuka-4': .2, 'shakshuka-5': .3} | dishes.STEAM
 CLOUD = {'style-simmer': (.75, .3, .66, .52), 'style-steam': (1.35, .24, .46, .49)}  # how much, then where it leaves the pot: left, right, height
 
 

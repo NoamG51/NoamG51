@@ -70,6 +70,8 @@ describe('names', () => {
     expect(onlyIngredient('')).toBeUndefined()
     expect(onlyDish('pi')).toBeUndefined()
     expect(onlyDish('eggs in purgatory')).toBe('Shakshuka')
+    expect(onlyDish('bolognese')).toBe('Spaghetti bolognese')
+    for (const n of ["shepherd's pie", 'shepherds pie', 'cottage pie']) expect(onlyDish(n)).toBe('Shepherd’s pie')
   })
   it('puts names that start with the text first', () => {
     expect(searchDishes('pi').slice(0, 2)).toEqual(['Pico de gallo', 'Pierogi'])
@@ -77,6 +79,10 @@ describe('names', () => {
 })
 
 describe('content', () => {
+  it('numbers the dishes from 1, each with its own name for files', () => {
+    expect(dishes.map((d) => d.id)).toEqual(dishes.map((_, i) => i + 1))
+    expect(new Set(dishes.map((d) => d.slug)).size).toBe(dishes.length)
+  })
   it('has 6 known ingredients per dish, and 4 steps', () => {
     for (const d of dishes) {
       expect(new Set(d.ingredients).size).toBe(6)
@@ -106,7 +112,8 @@ describe('content', () => {
     expect(search('')).toEqual(ingredients)
   })
   it('lists each name once', () => {
-    expect(new Set(dishNames.map(fold)).size).toBe(dishNames.length)
+    const every = [...dishNames, ...dishes.flatMap((d) => d.aliases)].map(fold)
+    expect(new Set(every).size).toBe(every.length)
     expect(new Set(ingredients.map((i) => i.id)).size).toBe(ingredients.length)
   })
   it('has a picture for everything', () => {

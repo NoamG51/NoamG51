@@ -519,18 +519,19 @@ def green_peas(): return beans('#5fae2c', '#7cc444', (.14, .14, .14), 130, .25)
 def rice(): return bowl_of([ball(c, mat(rough=.35, sss=.4), (.1, .032, .032), nu=12, nv=10) for c in ('#fbf7ea', '#f4ecd6')], 420, .085, tilt=60)
 
 
-def chickpeas():
-    def one(i):
-        """Round, with a little beak and a crease running back from it."""
-        a = np.linspace(0, pi, 34)
-        T, A = np.meshgrid(np.linspace(0, tau, 48, endpoint=False), a, indexing='ij')
-        N = np.stack([-np.cos(A), np.sin(A) * np.cos(T), np.sin(A) * np.sin(T)], -1)
-        x, y = N[..., 0], N[..., 1]
-        crease = np.exp(-(y / .13) ** 2) * step(-.75, .1, x) * (1 - step(.8, .95, x))
-        r = 1 + .34 * np.exp(-(1 - x) / .045) - .2 * crease + .035 * noise(N, 2.2, i)
-        c = mix(mix('#f0d29a', '#dcb06a', .5 + .5 * noise(N, 3, i)), '#a8743a', .8 * crease + .6 * step(.965, 1, x))
-        return grid(N * (r * .172)[..., None] * np.array([1.04, 1, .95]), c, mat(rough=.42, sss=.25, coat=.2), cu=True)
-    return bowl_of([one(1), one(2), one(3)], 66, .22)
+def chickpea(i):
+    """Round, with a little beak and a crease running back from it."""
+    a = np.linspace(0, pi, 34)
+    T, A = np.meshgrid(np.linspace(0, tau, 48, endpoint=False), a, indexing='ij')
+    N = np.stack([-np.cos(A), np.sin(A) * np.cos(T), np.sin(A) * np.sin(T)], -1)
+    x, y = N[..., 0], N[..., 1]
+    crease = np.exp(-(y / .13) ** 2) * step(-.75, .1, x) * (1 - step(.8, .95, x))
+    r = 1 + .34 * np.exp(-(1 - x) / .045) - .2 * crease + .035 * noise(N, 2.2, i)
+    c = mix(mix('#f0d29a', '#dcb06a', .5 + .5 * noise(N, 3, i)), '#a8743a', .8 * crease + .6 * step(.965, 1, x))
+    return grid(N * (r * .172)[..., None] * np.array([1.04, 1, .95]), c, mat(rough=.42, sss=.25, coat=.2), cu=True)
+
+
+def chickpeas(): return bowl_of([chickpea(1), chickpea(2), chickpea(3)], 66, .22)
 
 
 def olives():
@@ -800,7 +801,17 @@ def plate():
     return [lathe(pr, r, ENAMEL(), nu=160, nv=260)]
 
 
+def soy_sauce():
+    """A bottle, and a small dish to dip in."""
+    gl = lathe([(0, 0), (.5, 0), (.6, .12), (.6, 1.5), (.52, 1.85), (.22, 2.25), (.2, 2.6), (.17, 2.6), (.18, 2.25), (.48, 1.85), (.56, 1.5), (.56, .12), (.46, .04), (0, .04)], '#ffffff',
+               mat(rough=.03, trans=1., ior=1.45), nv=180)
+    liq = lathe([(0, .06), (.53, .06), (.53, 1.5), (.46, 1.8), (0, 1.8)], lambda t, s, P: mix('#2a0d04', '#5a2208', .3 + .2 * noise(P, 2, 3)), mat(rough=.05, coat=.8), nv=60)
+    cap = lathe([(0, 2.55), (.27, 2.55), (.29, 2.6), (.29, 2.95), (.2, 3.05), (0, 3.05)], '#d0201a', mat(rough=.3, coat=.5), nv=60)
+    dish = Group([bowl(.62, .22), put(disk(.5, '#3a1405', mat(rough=.04, coat=.9)), (0, 0, .16))])
+    return [Group([gl, liq, cap]).put((-.35, .2, 0)), dish.put((.75, -.55, 0))]
+
+
 NAMES = [n for n in '''tomato egg onion red_onion garlic red_bell_pepper green_bell_pepper chili_pepper avocado lime lemon orange apple
 carrot potato cucumber zucchini eggplant mushroom corn cilantro parsley basil mint oregano cumin paprika turmeric flour yeast baking_powder
 sugar honey mozzarella parmesan cheddar feta butter cream yogurt black_beans chickpeas lentils green_peas rice spaghetti bread olives peanuts
-chocolate chicken ground_beef bacon pepperoni shrimp salmon'''.split()]
+chocolate chicken ground_beef bacon pepperoni shrimp salmon soy_sauce'''.split()]
