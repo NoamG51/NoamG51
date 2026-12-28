@@ -803,12 +803,11 @@ def plate():
 
 def soy_sauce():
     """A bottle, and a small dish to dip in."""
-    gl = lathe([(0, 0), (.5, 0), (.6, .12), (.6, 1.5), (.52, 1.85), (.22, 2.25), (.2, 2.6), (.17, 2.6), (.18, 2.25), (.48, 1.85), (.56, 1.5), (.56, .12), (.46, .04), (0, .04)], '#ffffff',
-               mat(rough=.03, trans=1., ior=1.45), nv=180)
-    liq = lathe([(0, .06), (.53, .06), (.53, 1.5), (.46, 1.8), (0, 1.8)], lambda t, s, P: mix('#2a0d04', '#5a2208', .3 + .2 * noise(P, 2, 3)), mat(rough=.05, coat=.8), nv=60)
+    bottle = lathe([(0, 0), (.5, 0), (.6, .12), (.6, 1.5), (.52, 1.85), (.22, 2.25), (.2, 2.6)], lambda t, s, P: mix('#2a0d04', '#7a3412', .2 * noise(P, 2, 3) + .8 * step(1.35, 2.3, P[..., 2])), mat(rough=.06, coat=1.), nv=140)
+    label = lathe([(.606, .55), (.612, .56), (.612, 1.3), (.606, 1.31)], lambda t, s, P: mix('#f4ead2', '#c8281c', step(.74, .76, P[..., 2]) * step(1.12, 1.1, P[..., 2])), MATTE(), nv=80)
     cap = lathe([(0, 2.55), (.27, 2.55), (.29, 2.6), (.29, 2.95), (.2, 3.05), (0, 3.05)], '#d0201a', mat(rough=.3, coat=.5), nv=60)
     dish = Group([bowl(.62, .22), put(disk(.5, '#3a1405', mat(rough=.04, coat=.9)), (0, 0, .16))])
-    return [Group([gl, liq, cap]).put((-.35, .2, 0)), dish.put((.75, -.55, 0))]
+    return [Group([bottle, label, cap]).put((-.35, .2, 0)), dish.put((.75, -.55, 0))]
 
 
 NAMES = [n for n in '''tomato egg onion red_onion garlic red_bell_pepper green_bell_pepper chili_pepper avocado lime lemon orange apple
