@@ -1,0 +1,17 @@
+{
+  "chop": "Chop",
+  "slice": "Slice",
+  "roll": "Roll",
+  "mix": "Mix",
+  "mash": "Mash",
+  "knead": "Knead",
+  "blend": "Blend",
+  "saute": "Sauté",
+  "fry": "Fry",
+  "simmer": "Simmer",
+  "poach": "Poach",
+  "steam": "Steam",
+  "grill": "Grill",
+  "roast": "Roast",
+  "bake": "Bake"
+}

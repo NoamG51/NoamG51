@@ -1,0 +1,202 @@
+[
+  {
+    "id": 1,
+    "slug": "shakshuka",
+    "name": "Shakshuka",
+    "aliases": ["shakshouka", "eggs in purgatory"],
+    "region": "North Africa and the Middle East",
+    "hints": {
+      "flavor": "Tangy and gently spicy, with a smoky edge",
+      "texture": "Soft and saucy, with runny centers",
+      "served": "Hot, straight from the pan, with bread for dipping"
+    },
+    "styles": ["chop", "saute", "simmer", "poach"],
+    "ingredients": ["tomato", "egg", "onion", "red-bell-pepper", "garlic", "cumin"],
+    "steps": [
+      {"title": "Chop", "text": "Slice the onion, pepper and garlic."},
+      {"title": "Sauté", "text": "Cook them in olive oil until soft and sweet."},
+      {"title": "Simmer", "text": "Add tomato and cumin, and let it bubble and thicken."},
+      {"title": "Poach", "text": "Crack the eggs into the sauce and cook until the whites set."}
+    ]
+  },
+  {
+    "id": 2,
+    "slug": "guacamole",
+    "name": "Guacamole",
+    "aliases": ["guac"],
+    "region": "Mexico and Central America",
+    "hints": {
+      "flavor": "Rich and fresh, with a sharp, sour lift",
+      "texture": "Creamy, with small crunchy bits",
+      "served": "Cool, in a shared bowl, scooped up by hand"
+    },
+    "styles": ["slice", "chop", "mash", "mix"],
+    "ingredients": ["avocado", "lime", "onion", "cilantro", "chili-pepper", "tomato"],
+    "steps": [
+      {"title": "Slice", "text": "Cut the avocados in half and lift out the stones."},
+      {"title": "Chop", "text": "Finely chop the onion, tomato, chili and cilantro."},
+      {"title": "Mash", "text": "Crush the avocado with a fork, leaving some chunks."},
+      {"title": "Mix", "text": "Fold it all together and squeeze in the lime."}
+    ]
+  },
+  {
+    "id": 3,
+    "slug": "pizza",
+    "name": "Pepperoni pizza",
+    "aliases": ["pepperoni pie"],
+    "region": "North America",
+    "hints": {
+      "flavor": "Savory and a little spicy, with a sweet tang",
+      "texture": "Crisp edge, chewy bite, stretchy top",
+      "served": "Very hot, cut into wedges, eaten by hand"
+    },
+    "styles": ["mix", "knead", "roll", "bake"],
+    "ingredients": ["flour", "yeast", "tomato", "mozzarella", "pepperoni", "oregano"],
+    "steps": [
+      {"title": "Rise", "text": "Mix flour, yeast and water, knead it smooth, and let it double in size."},
+      {"title": "Spread", "text": "Roll out the dough and swirl on tomato sauce with oregano."},
+      {"title": "Top", "text": "Add torn mozzarella, then lay on the pepperoni."},
+      {"title": "Bake", "text": "Cook it as hot as the oven goes, until the edge blisters."}
+    ]
+  },
+  {
+    "id": 4,
+    "slug": "spaghetti-bolognese",
+    "name": "Spaghetti bolognese",
+    "aliases": ["spag bol", "bolognese", "spaghetti bolognaise"],
+    "region": "Southern Europe",
+    "hints": {
+      "flavor": "Deep, meaty and savory, with a mellow sweetness",
+      "texture": "Long, slippery strands coated in a thick, crumbly sauce",
+      "served": "Hot, twirled on a fork, with a snowy grating on top"
+    },
+    "styles": ["chop", "saute", "simmer", "mix"],
+    "ingredients": ["spaghetti", "ground-beef", "tomato", "onion", "carrot", "parmesan"],
+    "steps": [
+      {"title": "Chop", "text": "Chop the onion and carrot as small as you can."},
+      {"title": "Sauté", "text": "Cook them in olive oil, then brown the beef."},
+      {"title": "Simmer", "text": "Add tomato and let it bubble low until thick."},
+      {"title": "Mix", "text": "Toss in the cooked spaghetti and grate parmesan on top."}
+    ]
+  },
+  {
+    "id": 5,
+    "slug": "butter-chicken",
+    "name": "Butter chicken",
+    "aliases": ["murgh makhani", "chicken makhani"],
+    "region": "South Asia",
+    "hints": {
+      "flavor": "Rich and mildly spiced, with a gentle tang and a sweet finish",
+      "texture": "Tender pieces in a smooth, velvety sauce",
+      "served": "Hot, in a small bowl, with something on the side to soak up every drop"
+    },
+    "styles": ["mix", "grill", "saute", "simmer"],
+    "ingredients": ["chicken", "yogurt", "butter", "cream", "tomato", "garlic"],
+    "steps": [
+      {"title": "Mix", "text": "Stir the chicken with yogurt, garlic and spices."},
+      {"title": "Grill", "text": "Char the chicken under a hot grill."},
+      {"title": "Sauté", "text": "Melt butter and cook garlic and spices for a minute."},
+      {"title": "Simmer", "text": "Add tomato, then cream and the chicken, and let it bubble."}
+    ]
+  },
+  {
+    "id": 6,
+    "slug": "falafel",
+    "name": "Falafel",
+    "aliases": ["felafel", "falafel balls"],
+    "region": "The Middle East",
+    "hints": {
+      "flavor": "Herby and earthy, with a warm spice",
+      "texture": "Crunchy outside, fluffy and green inside",
+      "served": "Hot, a few at a time, stuffed into a pocket with salad and a nutty sauce"
+    },
+    "styles": ["chop", "blend", "mix", "fry"],
+    "ingredients": ["chickpeas", "onion", "garlic", "parsley", "cilantro", "cumin"],
+    "steps": [
+      {"title": "Chop", "text": "Roughly chop the onion, garlic and herbs."},
+      {"title": "Blend", "text": "Pulse them with soaked chickpeas into coarse crumbs."},
+      {"title": "Mix", "text": "Stir in cumin and salt, and shape small balls."},
+      {"title": "Fry", "text": "Fry them in hot oil until deep golden."}
+    ]
+  },
+  {
+    "id": 7,
+    "slug": "chocolate-chip-cookies",
+    "name": "Chocolate chip cookies",
+    "aliases": ["chocolate chip cookie", "choc chip cookies", "cookies"],
+    "region": "North America",
+    "hints": {
+      "flavor": "Sweet and rich, with a hint of caramel",
+      "texture": "Crisp edges, a chewy middle and melty pockets",
+      "served": "Warm from the oven, with a cold glass of milk"
+    },
+    "styles": ["chop", "blend", "mix", "bake"],
+    "ingredients": ["flour", "butter", "sugar", "egg", "chocolate", "baking-powder"],
+    "steps": [
+      {"title": "Chop", "text": "Cut the chocolate into rough chunks."},
+      {"title": "Blend", "text": "Beat the butter and sugar until pale, then the egg."},
+      {"title": "Mix", "text": "Stir in flour and baking soda, then fold in the chocolate."},
+      {"title": "Bake", "text": "Bake scoops of dough until the edges turn golden."}
+    ]
+  },
+  {
+    "id": 8,
+    "slug": "ratatouille",
+    "name": "Ratatouille",
+    "aliases": ["ratatouille nicoise"],
+    "region": "Western Europe",
+    "hints": {
+      "flavor": "Sweet, mellow and herby, like summer in a pot",
+      "texture": "Soft, silky chunks in a light sauce",
+      "served": "Warm or at room temperature, as a side or a light main"
+    },
+    "styles": ["chop", "fry", "mix", "simmer"],
+    "ingredients": ["eggplant", "zucchini", "tomato", "red-bell-pepper", "onion", "garlic"],
+    "steps": [
+      {"title": "Chop", "text": "Cut all the vegetables into chunks."},
+      {"title": "Fry", "text": "Fry the eggplant, zucchini and pepper until golden."},
+      {"title": "Mix", "text": "Stir them into soft onion, garlic and tomato."},
+      {"title": "Simmer", "text": "Let it bubble low until everything is silky."}
+    ]
+  },
+  {
+    "id": 9,
+    "slug": "fried-rice",
+    "name": "Fried rice",
+    "aliases": ["egg fried rice", "chinese fried rice"],
+    "region": "East Asia",
+    "hints": {
+      "flavor": "Salty and savory, with a toasty, smoky edge",
+      "texture": "Separate, slightly crisp grains with soft bits throughout",
+      "served": "Hot, from a very hot pan, in a bowl with chopsticks"
+    },
+    "styles": ["steam", "chop", "fry", "saute"],
+    "ingredients": ["rice", "egg", "soy-sauce", "green-peas", "carrot", "garlic"],
+    "steps": [
+      {"title": "Steam", "text": "Cook the rice the day before so it dries out."},
+      {"title": "Chop", "text": "Dice the carrot and mince the garlic."},
+      {"title": "Fry", "text": "Scramble the eggs in a very hot pan."},
+      {"title": "Sauté", "text": "Toss the garlic, carrot, peas, rice and soy over high heat."}
+    ]
+  },
+  {
+    "id": 10,
+    "slug": "shepherds-pie",
+    "name": "Shepherd’s pie",
+    "aliases": ["shepherds pie", "cottage pie"],
+    "region": "The British Isles",
+    "hints": {
+      "flavor": "Hearty and savory, with a rich gravy",
+      "texture": "A fluffy, golden crust over a soft, saucy filling",
+      "served": "Hot, scooped from a baking dish, on a cold night"
+    },
+    "styles": ["chop", "saute", "simmer", "bake"],
+    "ingredients": ["ground-beef", "potato", "onion", "carrot", "green-peas", "butter"],
+    "steps": [
+      {"title": "Chop", "text": "Chop the onion and carrot, and boil the potatoes."},
+      {"title": "Sauté", "text": "Soften the vegetables, then brown the meat."},
+      {"title": "Simmer", "text": "Add stock and peas and let it thicken."},
+      {"title": "Bake", "text": "Top with mashed potato and bake until golden."}
+    ]
+  }
+]
